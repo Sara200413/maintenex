@@ -1,0 +1,17 @@
+.nav-item {
+  color: #cbd5e1;
+  text-decoration: none;
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  transition: 0.2s;
+}
+.nav-item:hover {
+  background: #1e293b;
+  color: #fff;
+}
+.active-link {
+  background: #2563eb !important;
+  color: #fff !important;
+}

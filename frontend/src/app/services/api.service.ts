@@ -1,0 +1,72 @@
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { Equipement, EquipementStat, Intervention, Technicien } from '../models/maintenex.models';
+
+@Injectable({ providedIn: 'root' })
+export class ApiService {
+  private http = inject(HttpClient);
+  private baseUrl = 'http://localhost:8080/api';
+
+  // Equipements
+  getEquipements(statut?: string, search?: string): Observable<Equipement[]> {
+    let params = new HttpParams();
+    if (statut) params = params.set('statut', statut);
+    if (search) params = params.set('search', search);
+    return this.http.get<Equipement[]>(`${this.baseUrl}/equipements`, { params });
+  }
+  getEquipement(id: number): Observable<Equipement> {
+    return this.http.get<Equipement>(`${this.baseUrl}/equipements/${id}`);
+  }
+  createEquipement(data: Partial<Equipement>): Observable<Equipement> {
+    return this.http.post<Equipement>(`${this.baseUrl}/equipements`, data);
+  }
+  updateEquipement(id: number, data: Partial<Equipement>): Observable<Equipement> {
+    return this.http.put<Equipement>(`${this.baseUrl}/equipements/${id}`, data);
+  }
+  deleteEquipement(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/equipements/${id}`);
+  }
+
+  // Techniciens
+  getTechniciens(): Observable<Technicien[]> {
+    return this.http.get<Technicien[]>(`${this.baseUrl}/techniciens`);
+  }
+  createTechnicien(data: Partial<Technicien>): Observable<Technicien> {
+    return this.http.post<Technicien>(`${this.baseUrl}/techniciens`, data);
+  }
+  deleteTechnicien(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/techniciens/${id}`);
+  }
+
+  // Interventions
+  getInterventions(filters?: { equipementId?: number; type?: string; statut?: string; page?: number; size?: number }): Observable<any> {
+    let params = new HttpParams();
+    if (filters?.equipementId) params = params.set('equipementId', filters.equipementId);
+    if (filters?.type) params = params.set('type', filters.type);
+    if (filters?.statut) params = params.set('statut', filters.statut);
+    if (filters?.page !== undefined) params = params.set('page', filters.page);
+    if (filters?.size !== undefined) params = params.set('size', filters.size);
+    return this.http.get<any>(`${this.baseUrl}/interventions`, { params });
+  }
+  getInterventionsAVenir(): Observable<Intervention[]> {
+    return this.http.get<Intervention[]>(`${this.baseUrl}/interventions/a-venir`);
+  }
+  planifierIntervention(data: any): Observable<Intervention> {
+    return this.http.post<Intervention>(`${this.baseUrl}/interventions`, data);
+  }
+  demarrerIntervention(id: number): Observable<Intervention> {
+    return this.http.post<Intervention>(`${this.baseUrl}/interventions/${id}/demarrer`, {});
+  }
+  terminerIntervention(id: number, data: { dateRealisation: string; dureeMin: number; cout: number }): Observable<Intervention> {
+    return this.http.post<Intervention>(`${this.baseUrl}/interventions/${id}/terminer`, data);
+  }
+
+  // Stats
+  getStatsEquipements(): Observable<EquipementStat[]> {
+    return this.http.get<EquipementStat[]>(`${this.baseUrl}/stats/equipements`);
+  }
+  getMttr(): Observable<{ mttrGlobalMinutes: number; parEquipement: EquipementStat[] }> {
+    return this.http.get<{ mttrGlobalMinutes: number; parEquipement: EquipementStat[] }>(`${this.baseUrl}/stats/mttr`);
+  }
+}
