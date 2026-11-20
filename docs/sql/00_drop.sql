@@ -1,0 +1,4 @@
+DROP VIEW v_interventions_en_retard;
+DROP TABLE intervention CASCADE CONSTRAINTS;
+DROP TABLE technicien CASCADE CONSTRAINTS;
+DROP TABLE equipement CASCADE CONSTRAINTS;
