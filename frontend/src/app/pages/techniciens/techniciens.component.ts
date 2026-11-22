@@ -9,13 +9,17 @@ import { Technicien } from '../../models/maintenex.models';
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <h2>Gestion des Techniciens</h2>
+    <div class="page-header">
+      <h2>Techniciens</h2>
+      <p class="page-sub">Équipe de maintenance et charge de travail</p>
+    </div>
+
     @if (errorMsg()) { <div class="alert-error">{{ errorMsg() }}</div> }
     @if (successMsg()) { <div class="alert-success">{{ successMsg() }}</div> }
 
     <div class="card">
-      <h3>Ajouter un Technicien</h3>
-      <form (ngSubmit)="save()" style="margin-top:12px;">
+      <div class="card-header"><h3>Ajouter un technicien</h3></div>
+      <form (ngSubmit)="save()">
         <div class="form-grid">
           <div>
             <label>Nom complet *</label>
@@ -34,31 +38,35 @@ import { Technicien } from '../../models/maintenex.models';
       </form>
     </div>
 
-    <div class="card">
-      <table>
-        <thead>
-          <tr>
-            <th>Nom</th>
-            <th>Spécialité</th>
-            <th>Email</th>
-            <th>Charge (En cours + Planifiées)</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (t of techniciens(); track t.id) {
+    <div class="card card--flush">
+      <div class="table-wrap">
+        <table>
+          <thead>
             <tr>
-              <td><strong>{{ t.nom }}</strong></td>
-              <td>{{ t.specialite }}</td>
-              <td>{{ t.email }}</td>
-              <td><span class="badge badge-blue">{{ t.chargeActuelle }} intervention(s)</span></td>
-              <td>
-                <button class="btn btn-danger" (click)="remove(t.id)">Supprimer</button>
-              </td>
+              <th>Nom</th>
+              <th>Spécialité</th>
+              <th>Email</th>
+              <th>Charge (en cours + planifiées)</th>
+              <th>Actions</th>
             </tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (t of techniciens(); track t.id) {
+              <tr>
+                <td><strong>{{ t.nom }}</strong></td>
+                <td class="muted">{{ t.specialite }}</td>
+                <td class="muted">{{ t.email }}</td>
+                <td><span class="badge badge-blue">{{ t.chargeActuelle }} intervention(s)</span></td>
+                <td>
+                  <button class="btn btn-sm btn-ghost-danger" (click)="remove(t.id)">Supprimer</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="empty">Aucun technicien enregistré.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
   `
 })

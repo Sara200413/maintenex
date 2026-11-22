@@ -9,15 +9,20 @@ import { Equipement, Intervention } from '../../models/maintenex.models';
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <h2>Gestion des Équipements</h2>
+    <div class="page-header">
+      <h2>Équipements</h2>
+      <p class="page-sub">Gestion du parc machines</p>
+    </div>
 
     @if (errorMsg()) { <div class="alert-error">{{ errorMsg() }}</div> }
     @if (successMsg()) { <div class="alert-success">{{ successMsg() }}</div> }
 
-    <!-- Formulaire Ajout / Modification -->
-    <div class="card">
-      <h3>{{ editingId() ? 'Modifier l’équipement' : 'Nouvel Équipement' }}</h3>
-      <form (ngSubmit)="save()" style="margin-top:12px;">
+    <!-- Formulaire ajout / modification -->
+    <div class="card" [class.card--accent]="editingId()">
+      <div class="card-header">
+        <h3>{{ editingId() ? 'Modifier l’équipement' : 'Nouvel équipement' }}</h3>
+      </div>
+      <form (ngSubmit)="save()">
         <div class="form-grid">
           <div>
             <label>Code *</label>
@@ -36,116 +41,128 @@ import { Equipement, Intervention } from '../../models/maintenex.models';
             <input [(ngModel)]="form.localisation" name="localisation" placeholder="Ex: Atelier A">
           </div>
           <div>
-            <label>Date mise en service</label>
+            <label>Date de mise en service</label>
             <input type="date" [(ngModel)]="form.dateMiseEnService" name="dateMiseEnService">
           </div>
           <div>
             <label>Statut *</label>
             <select [(ngModel)]="form.statut" name="statut">
-              <option value="EN_SERVICE">EN_SERVICE</option>
-              <option value="EN_MAINTENANCE">EN_MAINTENANCE</option>
-              <option value="EN_PANNE">EN_PANNE</option>
+              <option value="EN_SERVICE">En service</option>
+              <option value="EN_MAINTENANCE">En maintenance</option>
+              <option value="EN_PANNE">En panne</option>
             </select>
           </div>
         </div>
-        <button type="submit" class="btn btn-primary">{{ editingId() ? 'Mettre à jour' : 'Ajouter' }}</button>
-        @if (editingId()) {
-          <button type="button" class="btn" style="margin-left:8px; background:#e2e8f0;" (click)="resetForm()">Annuler</button>
-        }
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">{{ editingId() ? 'Mettre à jour' : 'Ajouter' }}</button>
+          @if (editingId()) {
+            <button type="button" class="btn btn-ghost" (click)="resetForm()">Annuler</button>
+          }
+        </div>
       </form>
     </div>
 
-    <!-- Filtres & Liste -->
-    <div class="card">
-      <div style="display:flex; gap:12px; margin-bottom:12px; flex-wrap:wrap;">
-        <input [(ngModel)]="searchFilter" (ngModelChange)="load()" placeholder="Rechercher par code ou nom..." style="max-width:280px;">
-        <select [(ngModel)]="statutFilter" (ngModelChange)="load()" style="max-width:200px;">
-          <option value="">Tous les statuts</option>
-          <option value="EN_SERVICE">EN_SERVICE</option>
-          <option value="EN_PANNE">EN_PANNE</option>
-          <option value="EN_MAINTENANCE">EN_MAINTENANCE</option>
-        </select>
+    <!-- Filtres & liste -->
+    <div class="card card--flush">
+      <div class="card-header">
+        <div class="toolbar">
+          <input [(ngModel)]="searchFilter" (ngModelChange)="load()" placeholder="Rechercher par code ou nom...">
+          <select [(ngModel)]="statutFilter" (ngModelChange)="load()">
+            <option value="">Tous les statuts</option>
+            <option value="EN_SERVICE">En service</option>
+            <option value="EN_PANNE">En panne</option>
+            <option value="EN_MAINTENANCE">En maintenance</option>
+          </select>
+        </div>
       </div>
 
-      <table>
-        <thead>
-          <tr>
-            <th>Code</th>
-            <th>Nom</th>
-            <th>Type</th>
-            <th>Localisation</th>
-            <th>Statut</th>
-            <th>Pannes</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (eq of equipements(); track eq.id) {
-            <tr>
-              <td><strong>{{ eq.code }}</strong></td>
-              <td>{{ eq.nom }}</td>
-              <td>{{ eq.type }}</td>
-              <td>{{ eq.localisation }}</td>
-              <td>
-                <span class="badge"
-                  [class.badge-green]="eq.statut === 'EN_SERVICE'"
-                  [class.badge-red]="eq.statut === 'EN_PANNE'"
-                  [class.badge-orange]="eq.statut === 'EN_MAINTENANCE'">
-                  {{ eq.statut }}
-                </span>
-              </td>
-              <td>{{ eq.nbPannes }}</td>
-              <td style="display:flex; gap:6px;">
-                <button class="btn btn-primary" (click)="voirHistorique(eq)">Historique</button>
-                <button class="btn btn-warning" (click)="edit(eq)">Modifier</button>
-                <button class="btn btn-danger" (click)="remove(eq.id)">Supprimer</button>
-              </td>
-            </tr>
-          } @empty {
-            <tr><td colspan="7" style="text-align:center;">Aucun équipement trouvé.</td></tr>
-          }
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Fiche Historique Interventions (EF-04) -->
-    @if (selectedEq()) {
-      <div class="card" style="border-top: 4px solid #2563eb;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <h3>Historique : {{ selectedEq()?.code }} - {{ selectedEq()?.nom }}</h3>
-          <button class="btn" style="background:#e2e8f0;" (click)="selectedEq.set(null)">Fermer</button>
-        </div>
+      <div class="table-wrap">
         <table>
           <thead>
             <tr>
+              <th>Code</th>
+              <th>Nom</th>
               <th>Type</th>
-              <th>Date Planifiée</th>
-              <th>Date Réalisation</th>
-              <th>Durée (min)</th>
-              <th>Coût (MAD)</th>
+              <th>Localisation</th>
               <th>Statut</th>
+              <th class="num">Pannes</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
-            @for (h of historique(); track h.id) {
+            @for (eq of equipements(); track eq.id) {
               <tr>
-                <td>{{ h.type }}</td>
-                <td>{{ h.datePlanifiee }}</td>
-                <td>{{ h.dateRealisation || '-' }}</td>
-                <td>{{ h.dureeMin || '-' }}</td>
-                <td>{{ h.cout }}</td>
-                <td><span class="badge badge-blue">{{ h.statut }}</span></td>
+                <td><span class="code">{{ eq.code }}</span></td>
+                <td>{{ eq.nom }}</td>
+                <td class="muted">{{ eq.type }}</td>
+                <td class="muted">{{ eq.localisation }}</td>
+                <td>
+                  <span class="badge"
+                    [class.badge-green]="eq.statut === 'EN_SERVICE'"
+                    [class.badge-red]="eq.statut === 'EN_PANNE'"
+                    [class.badge-orange]="eq.statut === 'EN_MAINTENANCE'">
+                    {{ lbl(eq.statut) }}
+                  </span>
+                </td>
+                <td class="num">{{ eq.nbPannes }}</td>
+                <td>
+                  <div class="actions">
+                    <button class="btn btn-sm btn-ghost" (click)="voirHistorique(eq)">Historique</button>
+                    <button class="btn btn-sm btn-ghost" (click)="edit(eq)">Modifier</button>
+                    <button class="btn btn-sm btn-ghost-danger" (click)="remove(eq.id)">Supprimer</button>
+                  </div>
+                </td>
               </tr>
             } @empty {
-              <tr><td colspan="6" style="text-align:center;">Aucune intervention enregistrée pour cet équipement.</td></tr>
+              <tr><td colspan="7" class="empty">Aucun équipement trouvé.</td></tr>
             }
           </tbody>
         </table>
+      </div>
+    </div>
+
+    <!-- Fiche historique interventions (EF-04) -->
+    @if (selectedEq()) {
+      <div class="card card--flush card--accent">
+        <div class="card-header">
+          <h3>Historique · <span class="code">{{ selectedEq()?.code }}</span> {{ selectedEq()?.nom }}</h3>
+          <button class="btn btn-sm btn-ghost" (click)="selectedEq.set(null)">Fermer</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Date planifiée</th>
+                <th>Date réalisation</th>
+                <th class="num">Durée (min)</th>
+                <th class="num">Coût (MAD)</th>
+                <th>Statut</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (h of historique(); track h.id) {
+                <tr>
+                  <td>{{ lbl(h.type) }}</td>
+                  <td>{{ h.datePlanifiee }}</td>
+                  <td>{{ h.dateRealisation || '-' }}</td>
+                  <td class="num">{{ h.dureeMin || '-' }}</td>
+                  <td class="num">{{ h.cout }}</td>
+                  <td><span class="badge badge-blue">{{ lbl(h.statut) }}</span></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="empty">Aucune intervention enregistrée pour cet équipement.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
       </div>
     }
   `
 })
 export class EquipementsComponent implements OnInit {
+  lbl(s?: string | null): string { return (s ?? '').replace(/_/g, ' '); }
+
   private api = inject(ApiService);
 
   equipements = signal<Equipement[]>([]);

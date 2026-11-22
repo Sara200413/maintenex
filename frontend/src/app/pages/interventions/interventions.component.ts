@@ -9,15 +9,18 @@ import { Equipement, Intervention, Technicien } from '../../models/maintenex.mod
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <h2>Gestion des Interventions</h2>
+    <div class="page-header">
+      <h2>Interventions</h2>
+      <p class="page-sub">Planification, suivi et clôture des interventions</p>
+    </div>
 
     @if (errorMsg()) { <div class="alert-error">{{ errorMsg() }}</div> }
     @if (successMsg()) { <div class="alert-success">{{ successMsg() }}</div> }
 
-    <!-- Formulaire Planification -->
+    <!-- Formulaire planification -->
     <div class="card">
-      <h3>Planifier une Intervention</h3>
-      <form (ngSubmit)="planifier()" style="margin-top:12px;">
+      <div class="card-header"><h3>Planifier une intervention</h3></div>
+      <form (ngSubmit)="planifier()">
         <div class="form-grid">
           <div>
             <label>Équipement *</label>
@@ -40,12 +43,12 @@ import { Equipement, Intervention, Technicien } from '../../models/maintenex.mod
           <div>
             <label>Type *</label>
             <select [(ngModel)]="form.type" name="type">
-              <option value="PREVENTIVE">PREVENTIVE</option>
-              <option value="CORRECTIVE">CORRECTIVE</option>
+              <option value="PREVENTIVE">Préventive</option>
+              <option value="CORRECTIVE">Corrective</option>
             </select>
           </div>
           <div>
-            <label>Date Planifiée *</label>
+            <label>Date planifiée *</label>
             <input type="date" [(ngModel)]="form.datePlanifiee" name="datePlanifiee" required>
           </div>
           <div>
@@ -53,7 +56,7 @@ import { Equipement, Intervention, Technicien } from '../../models/maintenex.mod
             <input type="number" min="0" [(ngModel)]="form.cout" name="cout">
           </div>
         </div>
-        <div style="margin-bottom:12px;">
+        <div class="field-block">
           <label>Description</label>
           <input [(ngModel)]="form.description" name="description" placeholder="Détails de l'intervention...">
         </div>
@@ -61,14 +64,16 @@ import { Equipement, Intervention, Technicien } from '../../models/maintenex.mod
       </form>
     </div>
 
-    <!-- Modal / Bloc de Clôture -->
+    <!-- Bloc de clôture -->
     @if (closingInterv()) {
-      <div class="card" style="border-left: 4px solid #16a34a; background:#f0fdf4;">
-        <h3>Clôturer l'intervention #{{ closingInterv()?.id }} ({{ closingInterv()?.equipementCode }})</h3>
-        <form (ngSubmit)="confirmerCloture()" style="margin-top:12px;">
+      <div class="card card--success">
+        <div class="card-header">
+          <h3>Clôturer l'intervention #{{ closingInterv()?.id }} · <span class="code">{{ closingInterv()?.equipementCode }}</span></h3>
+        </div>
+        <form (ngSubmit)="confirmerCloture()">
           <div class="form-grid">
             <div>
-              <label>Date Réalisation * (min: {{ closingInterv()?.datePlanifiee }})</label>
+              <label>Date de réalisation * (min : {{ closingInterv()?.datePlanifiee }})</label>
               <input type="date" [(ngModel)]="clotureForm.dateRealisation" name="dateRealisation" required>
             </div>
             <div>
@@ -76,91 +81,101 @@ import { Equipement, Intervention, Technicien } from '../../models/maintenex.mod
               <input type="number" min="1" [(ngModel)]="clotureForm.dureeMin" name="dureeMin" required>
             </div>
             <div>
-              <label>Coût Final (MAD) *</label>
+              <label>Coût final (MAD) *</label>
               <input type="number" min="0" step="0.01" [(ngModel)]="clotureForm.cout" name="cout" required>
             </div>
           </div>
-          <button type="submit" class="btn btn-success">Valider la Clôture</button>
-          <button type="button" class="btn" style="margin-left:8px; background:#e2e8f0;" (click)="closingInterv.set(null)">Annuler</button>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-success">Valider la clôture</button>
+            <button type="button" class="btn btn-ghost" (click)="closingInterv.set(null)">Annuler</button>
+          </div>
         </form>
       </div>
     }
 
-    <!-- Liste & Filtres -->
-    <div class="card">
-      <div style="display:flex; gap:12px; margin-bottom:12px; flex-wrap:wrap;">
-        <select [(ngModel)]="filterEq" (ngModelChange)="load()" style="max-width:220px;">
-          <option [ngValue]="undefined">Tous les équipements</option>
-          @for (eq of equipements(); track eq.id) {
-            <option [ngValue]="eq.id">{{ eq.code }} - {{ eq.nom }}</option>
-          }
-        </select>
-        <select [(ngModel)]="filterType" (ngModelChange)="load()" style="max-width:180px;">
-          <option value="">Tous les types</option>
-          <option value="PREVENTIVE">PREVENTIVE</option>
-          <option value="CORRECTIVE">CORRECTIVE</option>
-        </select>
-        <select [(ngModel)]="filterStatut" (ngModelChange)="load()" style="max-width:180px;">
-          <option value="">Tous les statuts</option>
-          <option value="PLANIFIEE">PLANIFIEE</option>
-          <option value="EN_COURS">EN_COURS</option>
-          <option value="TERMINEE">TERMINEE</option>
-        </select>
+    <!-- Liste & filtres -->
+    <div class="card card--flush">
+      <div class="card-header">
+        <div class="toolbar">
+          <select [(ngModel)]="filterEq" (ngModelChange)="load()">
+            <option [ngValue]="undefined">Tous les équipements</option>
+            @for (eq of equipements(); track eq.id) {
+              <option [ngValue]="eq.id">{{ eq.code }} - {{ eq.nom }}</option>
+            }
+          </select>
+          <select [(ngModel)]="filterType" (ngModelChange)="load()">
+            <option value="">Tous les types</option>
+            <option value="PREVENTIVE">Préventive</option>
+            <option value="CORRECTIVE">Corrective</option>
+          </select>
+          <select [(ngModel)]="filterStatut" (ngModelChange)="load()">
+            <option value="">Tous les statuts</option>
+            <option value="PLANIFIEE">Planifiée</option>
+            <option value="EN_COURS">En cours</option>
+            <option value="TERMINEE">Terminée</option>
+          </select>
+        </div>
       </div>
 
-      <table>
-        <thead>
-          <tr>
-            <th>Équipement</th>
-            <th>Type</th>
-            <th>Technicien</th>
-            <th>Planifiée</th>
-            <th>Statut</th>
-            <th>Durée / Coût</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (i of interventions(); track i.id) {
+      <div class="table-wrap">
+        <table>
+          <thead>
             <tr>
-              <td><strong>{{ i.equipementCode }}</strong> - {{ i.equipementNom }}</td>
-              <td>
-                <span class="badge" [class.badge-red]="i.type === 'CORRECTIVE'" [class.badge-blue]="i.type === 'PREVENTIVE'">
-                  {{ i.type }}
-                </span>
-              </td>
-              <td>{{ i.technicienNom }}</td>
-              <td>
-                {{ i.datePlanifiee }}
-                @if (i.enRetard) { <span class="badge badge-red">RETARD</span> }
-              </td>
-              <td>
-                <span class="badge"
-                  [class.badge-blue]="i.statut === 'PLANIFIEE'"
-                  [class.badge-orange]="i.statut === 'EN_COURS'"
-                  [class.badge-green]="i.statut === 'TERMINEE'">
-                  {{ i.statut }}
-                </span>
-              </td>
-              <td>{{ i.statut === 'TERMINEE' ? (i.dureeMin + ' min / ' + i.cout + ' MAD') : '-' }}</td>
-              <td style="display:flex; gap:6px;">
-                @if (i.statut === 'PLANIFIEE') {
-                  <button class="btn btn-warning" (click)="demarrer(i.id)">Démarrer</button>
-                }
-                @if (i.statut !== 'TERMINEE') {
-                  <button class="btn btn-success" (click)="ouvrirCloture(i)">Clôturer</button>
-                }
-              </td>
+              <th>Équipement</th>
+              <th>Type</th>
+              <th>Technicien</th>
+              <th>Planifiée</th>
+              <th>Statut</th>
+              <th>Durée / coût</th>
+              <th>Actions</th>
             </tr>
-          } @empty {
-            <tr><td colspan="7" style="text-align:center;">Aucune intervention trouvée.</td></tr>
-          }
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            @for (i of interventions(); track i.id) {
+              <tr [class.row-late]="i.enRetard">
+                <td><span class="code">{{ i.equipementCode }}</span> <span class="muted">{{ i.equipementNom }}</span></td>
+                <td>
+                  <span class="badge" [class.badge-red]="i.type === 'CORRECTIVE'" [class.badge-blue]="i.type === 'PREVENTIVE'">
+                    {{ lbl(i.type) }}
+                  </span>
+                </td>
+                <td>{{ i.technicienNom }}</td>
+                <td>
+                  {{ i.datePlanifiee }}
+                  @if (i.enRetard) { <span class="badge badge-red">Retard</span> }
+                </td>
+                <td>
+                  <span class="badge"
+                    [class.badge-blue]="i.statut === 'PLANIFIEE'"
+                    [class.badge-orange]="i.statut === 'EN_COURS'"
+                    [class.badge-green]="i.statut === 'TERMINEE'">
+                    {{ lbl(i.statut) }}
+                  </span>
+                </td>
+                <td class="muted">{{ i.statut === 'TERMINEE' ? (i.dureeMin + ' min / ' + i.cout + ' MAD') : '-' }}</td>
+                <td>
+                  <div class="actions">
+                    @if (i.statut === 'PLANIFIEE') {
+                      <button class="btn btn-sm btn-ghost" (click)="demarrer(i.id)">Démarrer</button>
+                    }
+                    @if (i.statut !== 'TERMINEE') {
+                      <button class="btn btn-sm btn-success" (click)="ouvrirCloture(i)">Clôturer</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="7" class="empty">Aucune intervention trouvée.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
   `
 })
 export class InterventionsComponent implements OnInit {
+  lbl(s?: string | null): string { return (s ?? '').replace(/_/g, ' '); }
+
   private api = inject(ApiService);
 
   interventions = signal<Intervention[]>([]);
