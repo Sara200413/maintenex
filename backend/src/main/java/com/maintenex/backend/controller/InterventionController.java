@@ -6,7 +6,9 @@ import com.maintenex.backend.dto.InterventionResponseDTO;
 import com.maintenex.backend.enums.StatutIntervention;
 import com.maintenex.backend.enums.TypeIntervention;
 import com.maintenex.backend.service.InterventionService;
+import com.maintenex.backend.security.InterventionAccess;
 import jakarta.validation.Valid;
+import java.security.Principal;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,12 +17,14 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/interventions")
-@CrossOrigin(origins = "http://localhost:4200")
 public class InterventionController {
 
     private final InterventionService interventionService;
 
-    public InterventionController(InterventionService interventionService) {
+    private final InterventionAccess access;
+
+    public InterventionController(InterventionService interventionService, InterventionAccess access) {
+        this.access = access;
         this.interventionService = interventionService;
     }
 
@@ -55,12 +59,14 @@ public class InterventionController {
     }
 
     @PostMapping("/{id}/demarrer")
-    public InterventionResponseDTO demarrer(@PathVariable Long id) {
+    public InterventionResponseDTO demarrer(@PathVariable Long id, Principal p) {
+        access.check(id, p.getName());
         return interventionService.demarrer(id);
     }
 
     @PostMapping("/{id}/terminer")
-    public InterventionResponseDTO terminer(@PathVariable Long id, @Valid @RequestBody ClotureInterventionDTO dto) {
+    public InterventionResponseDTO terminer(@PathVariable Long id, @Valid @RequestBody ClotureInterventionDTO dto, Principal p) {
+        access.check(id, p.getName());
         return interventionService.terminer(id, dto);
     }
 }

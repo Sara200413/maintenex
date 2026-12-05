@@ -112,6 +112,12 @@ public class InterventionService {
         Technicien tech = technicienRepository.findById(dto.technicienId())
                 .orElseThrow(() -> new ResourceNotFoundException("Technicien introuvable"));
 
+        // RG-06 : réaffecter une intervention en cours ne doit pas dépasser le plafond
+        if (i.getStatut() == StatutIntervention.EN_COURS && !tech.getId().equals(i.getTechnicien().getId())
+                && interventionRepository.countByTechnicienIdAndStatut(tech.getId(), StatutIntervention.EN_COURS) >= 3) {
+            throw new BusinessRuleException("Le technicien " + tech.getNom() + " a déjà 3 interventions en cours (RG-06).");
+        }
+
         i.setType(dto.type());
         i.setDatePlanifiee(dto.datePlanifiee());
         if (dto.cout() != null) i.setCout(dto.cout());
@@ -156,8 +162,8 @@ public class InterventionService {
                 .orElseThrow(() -> new ResourceNotFoundException("Intervention introuvable"));
 
         // RG-08 & RG-11 : Seule une intervention non terminée peut être clôturée
-        if (i.getStatut() == StatutIntervention.TERMINEE) {
-            throw new BusinessRuleException("Cette intervention est déjà terminée (RG-08).");
+        if (i.getStatut() != StatutIntervention.EN_COURS) {
+            throw new BusinessRuleException("Seule une intervention EN_COURS peut être clôturée (RG-08, RG-11).");
         }
 
         // RG-03 : Date réalisation >= date planifiée

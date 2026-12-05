@@ -1,3 +1,4 @@
+import { AuthService } from '../../auth/auth.service';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -20,6 +21,7 @@ import { normalizePage } from '../../shared/page.util';
     @if (errorMsg()) { <div class="alert-error">{{ errorMsg() }}</div> }
     @if (successMsg()) { <div class="alert-success">{{ successMsg() }}</div> }
 
+    @if (auth.hasRole('ADMIN', 'RESPONSABLE')) {
     <!-- Formulaire planification / modification (Reactive Form) -->
     <div class="card" [class.card--accent]="editingId()">
       <div class="card-header">
@@ -80,6 +82,8 @@ import { normalizePage } from '../../shared/page.util';
         </div>
       </form>
     </div>
+
+    }
 
     <!-- Bloc de clôture (Reactive Form + validateur croisé RG-03) -->
     @if (closingInterv()) {
@@ -202,8 +206,10 @@ import { normalizePage } from '../../shared/page.util';
                       @if (i.statut === 'PLANIFIEE') {
                         <button class="btn btn-sm btn-ghost" (click)="demarrer(i.id)">Démarrer</button>
                       }
-                      @if (i.statut !== 'TERMINEE') {
+                      @if (i.statut !== 'TERMINEE' && auth.hasRole('ADMIN', 'RESPONSABLE')) {
                         <button class="btn btn-sm btn-ghost" (click)="modifier(i)">Modifier</button>
+                      }
+                      @if (i.statut === 'EN_COURS') {
                         <button class="btn btn-sm btn-success" (click)="ouvrirCloture(i)">Clôturer</button>
                       }
                     </div>
@@ -237,6 +243,7 @@ import { normalizePage } from '../../shared/page.util';
   `
 })
 export class InterventionsComponent implements OnInit {
+  auth = inject(AuthService);
   private api = inject(ApiService);
   private fb = inject(FormBuilder);
 

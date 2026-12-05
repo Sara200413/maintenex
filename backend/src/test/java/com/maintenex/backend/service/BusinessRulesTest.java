@@ -126,4 +126,16 @@ class BusinessRulesTest {
         assertEquals(StatutEquipement.EN_SERVICE, eq.getStatut());
         assertEquals(StatutIntervention.TERMINEE, i.getStatut());
     }
+
+    @Test
+    void testRG11_CloturerInterventionPlanifieeRefusee() {
+        Intervention i = new Intervention();
+        i.setId(1L);
+        i.setStatut(StatutIntervention.PLANIFIEE);
+        i.setDatePlanifiee(LocalDate.now());
+        when(interventionRepo.findById(1L)).thenReturn(Optional.of(i));
+
+        var cloture = new ClotureInterventionDTO(LocalDate.now(), 60, BigDecimal.TEN);
+        assertThrows(BusinessRuleException.class, () -> interventionService.terminer(1L, cloture));
+    }
 }

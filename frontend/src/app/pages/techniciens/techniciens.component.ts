@@ -1,3 +1,4 @@
+import { AuthService } from '../../auth/auth.service';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -18,6 +19,7 @@ import { errorMessage } from '../../shared/validators';
     @if (errorMsg()) { <div class="alert-error">{{ errorMsg() }}</div> }
     @if (successMsg()) { <div class="alert-success">{{ successMsg() }}</div> }
 
+    @if (auth.hasRole('ADMIN', 'RESPONSABLE')) {
     <div class="card" [class.card--accent]="editingId()">
       <div class="card-header">
         <h3>{{ editingId() ? 'Modifier le technicien' : 'Ajouter un technicien' }}</h3>
@@ -49,6 +51,8 @@ import { errorMessage } from '../../shared/validators';
       </form>
     </div>
 
+    }
+
     <div class="card card--flush">
       <div class="table-wrap">
         <table>
@@ -75,8 +79,10 @@ import { errorMessage } from '../../shared/validators';
                   <td><span class="badge badge-blue">{{ t.chargeActuelle }} intervention(s)</span></td>
                   <td>
                     <div class="actions">
-                      <button class="btn btn-sm btn-ghost" (click)="edit(t)">Modifier</button>
-                      <button class="btn btn-sm btn-ghost-danger" (click)="remove(t.id)">Supprimer</button>
+                      @if (auth.hasRole('ADMIN', 'RESPONSABLE')) {
+                        <button class="btn btn-sm btn-ghost" (click)="edit(t)">Modifier</button>
+                        <button class="btn btn-sm btn-ghost-danger" (click)="remove(t.id)">Supprimer</button>
+                      }
                     </div>
                   </td>
                 </tr>
@@ -91,6 +97,7 @@ import { errorMessage } from '../../shared/validators';
   `
 })
 export class TechniciensComponent implements OnInit {
+  auth = inject(AuthService);
   private api = inject(ApiService);
   private fb = inject(FormBuilder);
 

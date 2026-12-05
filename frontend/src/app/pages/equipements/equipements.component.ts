@@ -1,3 +1,4 @@
+import { AuthService } from '../../auth/auth.service';
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -21,6 +22,7 @@ import { normalizePage } from '../../shared/page.util';
     @if (errorMsg()) { <div class="alert-error">{{ errorMsg() }}</div> }
     @if (successMsg()) { <div class="alert-success">{{ successMsg() }}</div> }
 
+    @if (auth.hasRole('ADMIN', 'RESPONSABLE')) {
     <!-- Formulaire ajout / modification (Reactive Form) -->
     <div class="card" [class.card--accent]="editingId()">
       <div class="card-header">
@@ -70,6 +72,8 @@ import { normalizePage } from '../../shared/page.util';
         </div>
       </form>
     </div>
+
+    }
 
     <!-- Filtres & liste -->
     <div class="card card--flush">
@@ -122,8 +126,10 @@ import { normalizePage } from '../../shared/page.util';
                   <td>
                     <div class="actions">
                       <button class="btn btn-sm btn-ghost" (click)="voirHistorique(eq)">Historique</button>
-                      <button class="btn btn-sm btn-ghost" (click)="edit(eq)">Modifier</button>
-                      <button class="btn btn-sm btn-ghost-danger" (click)="remove(eq.id)">Supprimer</button>
+                      @if (auth.hasRole('ADMIN', 'RESPONSABLE')) {
+                        <button class="btn btn-sm btn-ghost" (click)="edit(eq)">Modifier</button>
+                        <button class="btn btn-sm btn-ghost-danger" (click)="remove(eq.id)">Supprimer</button>
+                      }
                     </div>
                   </td>
                 </tr>
@@ -180,6 +186,7 @@ import { normalizePage } from '../../shared/page.util';
   `
 })
 export class EquipementsComponent {
+  auth = inject(AuthService);
   private api = inject(ApiService);
   private fb = inject(FormBuilder);
 
