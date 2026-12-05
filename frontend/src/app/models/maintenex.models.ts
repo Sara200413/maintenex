@@ -46,3 +46,24 @@ export interface EquipementStat {
   mttrMinutes: number;
   coutTotal: number;
 }
+
+/** Réponse paginée de Spring Data (page = numéro de page, qui commence à 0). */
+export interface Page<T> {
+  content: T[];
+  totalElements?: number;
+  totalPages?: number;
+  number?: number;
+  size?: number;
+  /** Format "PagedModel" des versions récentes de Spring Data. */
+  page?: { totalElements: number; totalPages: number; number: number; size: number };
+}
+
+/** Données envoyées pour planifier / modifier une intervention. */
+export interface InterventionPayload {
+  equipementId: number | null;
+  technicienId: number | null;
+  type: TypeIntervention;
+  datePlanifiee: string;
+  cout: number;
+  description: string;
+}

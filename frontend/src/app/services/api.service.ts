@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Equipement, EquipementStat, Intervention, Technicien } from '../models/maintenex.models';
+import { Equipement, EquipementStat, Intervention, InterventionPayload, Page, Technicien } from '../models/maintenex.models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -35,25 +35,37 @@ export class ApiService {
   createTechnicien(data: Partial<Technicien>): Observable<Technicien> {
     return this.http.post<Technicien>(`${this.baseUrl}/techniciens`, data);
   }
+  /** NOUVEAU (EF-10) : PUT /api/techniciens/{id} */
+  updateTechnicien(id: number, data: Partial<Technicien>): Observable<Technicien> {
+    return this.http.put<Technicien>(`${this.baseUrl}/techniciens/${id}`, data);
+  }
   deleteTechnicien(id: number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/techniciens/${id}`);
   }
 
   // Interventions
-  getInterventions(filters?: { equipementId?: number; type?: string; statut?: string; page?: number; size?: number }): Observable<any> {
+  /** `sort` suit le format Spring : "champ,asc" ou "champ,desc" (ex: "datePlanifiee,desc"). */
+  getInterventions(filters?: {
+    equipementId?: number; type?: string; statut?: string; page?: number; size?: number; sort?: string;
+  }): Observable<Page<Intervention> | Intervention[]> {
     let params = new HttpParams();
     if (filters?.equipementId) params = params.set('equipementId', filters.equipementId);
     if (filters?.type) params = params.set('type', filters.type);
     if (filters?.statut) params = params.set('statut', filters.statut);
     if (filters?.page !== undefined) params = params.set('page', filters.page);
     if (filters?.size !== undefined) params = params.set('size', filters.size);
-    return this.http.get<any>(`${this.baseUrl}/interventions`, { params });
+    if (filters?.sort) params = params.set('sort', filters.sort);
+    return this.http.get<Page<Intervention> | Intervention[]>(`${this.baseUrl}/interventions`, { params });
   }
   getInterventionsAVenir(): Observable<Intervention[]> {
     return this.http.get<Intervention[]>(`${this.baseUrl}/interventions/a-venir`);
   }
-  planifierIntervention(data: any): Observable<Intervention> {
+  planifierIntervention(data: InterventionPayload): Observable<Intervention> {
     return this.http.post<Intervention>(`${this.baseUrl}/interventions`, data);
+  }
+  /** NOUVEAU (EF-21) : PUT /api/interventions/{id} (intervention non terminée uniquement). */
+  updateIntervention(id: number, data: InterventionPayload): Observable<Intervention> {
+    return this.http.put<Intervention>(`${this.baseUrl}/interventions/${id}`, data);
   }
   demarrerIntervention(id: number): Observable<Intervention> {
     return this.http.post<Intervention>(`${this.baseUrl}/interventions/${id}/demarrer`, {});
