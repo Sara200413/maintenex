@@ -10,8 +10,20 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/profile")
 public class ProfileController {
     private final UserService service;
+    private final com.maintenex.backend.service.TechnicienService techniciens;
 
-    public ProfileController(UserService service) { this.service = service; }
+    public ProfileController(UserService service, com.maintenex.backend.service.TechnicienService techniciens) {
+        this.service = service;
+        this.techniciens = techniciens;
+    }
+
+    /** Fiche technicien (spécialité, charge) du technicien connecté. */
+    @GetMapping("/fiche")
+    public com.maintenex.backend.dto.TechnicienResponseDTO fiche(Principal p) {
+        Long id = service.me(p.getName()).technicienId();
+        if (id == null) throw new com.maintenex.backend.exception.ResourceNotFoundException("Aucune fiche technicien liée à ce compte");
+        return techniciens.getById(id);
+    }
 
     @GetMapping
     public UserResponse me(Principal p) { return service.me(p.getName()); }

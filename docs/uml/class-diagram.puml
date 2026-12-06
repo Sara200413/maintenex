@@ -20,6 +20,11 @@ enum StatutIntervention {
   TERMINEE
 }
 
+enum Role {
+  ADMIN
+  RESPONSABLE
+  TECHNICIEN
+}
 
 class Equipement {
   +id : Long
@@ -37,6 +42,7 @@ class Technicien {
   +nom : String
   +specialite : String
   +email : String
+  +/chargeActuelle : int
 }
 
 class Intervention {
@@ -48,12 +54,55 @@ class Intervention {
   +cout : double
   +statut : StatutIntervention
   +description : String
+  +demarrer() : void
   +terminer(date : LocalDate, duree : int, cout : double) : void
+}
+
+class Utilisateur {
+  +id : Long
+  +username : String
+  -passwordHash : String
+  +fullName : String
+  +email : String
+  +phone : String
+  +role : Role
+  +active : boolean
+  +interventionsVisibles() : Set<Intervention>
+}
+
+class PlanPreventif {
+  +id : Long
+  +description : String
+  +periodiciteJours : int
+  +prochaineDate : LocalDate
+  +actif : boolean
+  +generer(aujourdhui : LocalDate) : int
+}
+
+class Piece {
+  +id : Long
+  +reference : String
+  +designation : String
+  +stock : int
+  +seuilAlerte : int
+  +prixUnitaire : double
+  +/enAlerte : boolean
+}
+
+class InterventionPiece {
+  +quantite : int
+  +prixUnitaire : double
 }
 
 Equipement "1" <-- "0..*" Intervention : est sujet de >
 Technicien "1" <-- "0..*" Intervention : réalise <
-
+Utilisateur "0..1" --> "0..1" Technicien : est la fiche de >
+Utilisateur --> Role
+PlanPreventif "0..*" --> "1" Equipement : planifie sur >
+PlanPreventif "0..*" --> "1" Technicien : confié à >
+PlanPreventif ..> Intervention : génère >
+Intervention "1" -- "0..*" InterventionPiece : consomme >
+Piece "1" <-- "0..*" InterventionPiece : est utilisée dans <
 
 note right of Equipement::"/nbPannes"
   Attribut dérivé (RG-07) :
@@ -61,9 +110,33 @@ note right of Equipement::"/nbPannes"
   de type CORRECTIVE
 end note
 
+note right of Intervention::"demarrer"
+  Précondition (RG-11) :
+  statut = PLANIFIEE
+  Postcondition (RG-09) :
+  corrective => équipement EN_MAINTENANCE
+end note
+
 note right of Intervention::"terminer"
-  Précondition (RG-08) :
-  statut <> TERMINEE
+  Précondition (RG-08, RG-11) :
+  statut = EN_COURS
+end note
+
+note bottom of Utilisateur
+  RG-13 : role = TECHNICIEN <=> fiche liée (unique)
+  RG-14 : un TECHNICIEN ne voit que ses interventions
+end note
+
+note right of PlanPreventif::"generer"
+  RG-15 : periodiciteJours >= 1
+  RG-16 : une intervention PREVENTIVE
+  par échéance, sans doublon
+end note
+
+note bottom of Piece
+  RG-17 : stock >= 0, référence unique
+  RG-18 : consommation sur EN_COURS
+  RG-19 : prix figé, pièce utilisée non supprimable
 end note
 
 @enduml

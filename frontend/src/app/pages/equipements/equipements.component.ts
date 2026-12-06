@@ -1,3 +1,4 @@
+import { MachineArtComponent } from '../../shared/machine-art.component';
 import { AuthService } from '../../auth/auth.service';
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -12,23 +13,57 @@ import { normalizePage } from '../../shared/page.util';
 @Component({
   selector: 'app-equipements',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, MachineArtComponent],
   template: `
     <div class="page-header">
-      <h2>Équipements</h2>
-      <p class="page-sub">Gestion du parc machines</p>
+      <div><h2>Parc machines</h2><p class="page-sub">{{ equipements().length }} équipement(s) suivis</p></div>
+      @if (auth.hasRole('ADMIN', 'RESPONSABLE')) { <button class="btn btn-primary" (click)="nouveau()">+ Nouvel équipement</button> }
     </div>
 
     @if (errorMsg()) { <div class="alert-error">{{ errorMsg() }}</div> }
     @if (successMsg()) { <div class="alert-success">{{ successMsg() }}</div> }
 
-    @if (auth.hasRole('ADMIN', 'RESPONSABLE')) {
-    <!-- Formulaire ajout / modification (Reactive Form) -->
-    <div class="card" [class.card--accent]="editingId()">
-      <div class="card-header">
-        <h3>{{ editingId() ? 'Modifier l’équipement' : 'Nouvel équipement' }}</h3>
+    <div class="card"><div class="toolbar">
+      <input [formControl]="search" placeholder="Rechercher par code ou nom...">
+      <select [formControl]="statutFilter">
+        <option value="">Tous les statuts</option>
+        <option value="EN_SERVICE">En service</option>
+        <option value="EN_PANNE">En panne</option>
+        <option value="EN_MAINTENANCE">En maintenance</option>
+      </select>
+    </div></div>
+
+    @if (loading()) { <div class="empty">Chargement des équipements...</div> }
+    @else if (loadError()) { <div class="empty error-text">{{ loadError() }}</div> }
+    @else {
+      <div class="tiles">
+        @for (eq of equipements(); track eq.id) {
+          <article class="tile">
+            <app-machine-art [type]="eq.type" [statut]="eq.statut" />
+            <div class="tile-top" style="margin-top:12px"><span class="code">{{ eq.code }}</span>
+              <span class="badge" [class.badge-green]="eq.statut === 'EN_SERVICE'" [class.badge-red]="eq.statut === 'EN_PANNE'" [class.badge-orange]="eq.statut === 'EN_MAINTENANCE'">{{ lbl(eq.statut) }}</span>
+            </div>
+            <h3>{{ eq.nom }}</h3>
+            <div class="muted">{{ eq.type }} · {{ eq.localisation }}</div>
+            <div class="muted">{{ eq.nbPannes }} panne(s)</div>
+            <div class="actions">
+              <button class="btn btn-sm btn-ghost" (click)="voirHistorique(eq)">Historique</button>
+              @if (auth.hasRole('ADMIN', 'RESPONSABLE')) {
+                <button class="btn btn-sm btn-ghost" (click)="edit(eq)">Modifier</button>
+                <button class="btn btn-sm btn-ghost-danger" (click)="remove(eq.id)">Supprimer</button>
+              }
+            </div>
+          </article>
+        } @empty { <div class="empty">Aucun équipement trouvé.</div> }
       </div>
-      <form [formGroup]="form" (ngSubmit)="save()">
+    }
+
+    @if (showForm()) {
+      <div class="veil" (click)="resetForm()"></div>
+      <aside class="drawer">
+        <div class="card-header"><h2>{{ editingId() ? 'Modifier' : 'Nouvel équipement' }}</h2></div>
+        @if (errorMsg()) { <div class="alert-error">{{ errorMsg() }}</div> }
+        <form [formGroup]="form" (ngSubmit)="save()">
         <div class="form-grid">
           <div>
             <label for="e-code">Code *</label>
@@ -66,86 +101,17 @@ import { normalizePage } from '../../shared/page.util';
         </div>
         <div class="form-actions">
           <button type="submit" class="btn btn-primary">{{ editingId() ? 'Mettre à jour' : 'Ajouter' }}</button>
-          @if (editingId()) {
-            <button type="button" class="btn btn-ghost" (click)="resetForm()">Annuler</button>
-          }
+          <button type="button" class="btn btn-ghost" (click)="resetForm()">Annuler</button>
         </div>
       </form>
-    </div>
-
+      </aside>
     }
 
-    <!-- Filtres & liste -->
-    <div class="card card--flush">
-      <div class="card-header">
-        <div class="toolbar">
-          <input [formControl]="search" placeholder="Rechercher par code ou nom...">
-          <select [formControl]="statutFilter">
-            <option value="">Tous les statuts</option>
-            <option value="EN_SERVICE">En service</option>
-            <option value="EN_PANNE">En panne</option>
-            <option value="EN_MAINTENANCE">En maintenance</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Code</th>
-              <th>Nom</th>
-              <th>Type</th>
-              <th>Localisation</th>
-              <th>Statut</th>
-              <th class="num">Pannes</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            @if (loading()) {
-              <tr><td colspan="7" class="empty">Chargement des équipements...</td></tr>
-            } @else if (loadError()) {
-              <tr><td colspan="7" class="empty error-text">{{ loadError() }}</td></tr>
-            } @else {
-              @for (eq of equipements(); track eq.id) {
-                <tr>
-                  <td><span class="code">{{ eq.code }}</span></td>
-                  <td>{{ eq.nom }}</td>
-                  <td class="muted">{{ eq.type }}</td>
-                  <td class="muted">{{ eq.localisation }}</td>
-                  <td>
-                    <span class="badge"
-                      [class.badge-green]="eq.statut === 'EN_SERVICE'"
-                      [class.badge-red]="eq.statut === 'EN_PANNE'"
-                      [class.badge-orange]="eq.statut === 'EN_MAINTENANCE'">
-                      {{ lbl(eq.statut) }}
-                    </span>
-                  </td>
-                  <td class="num">{{ eq.nbPannes }}</td>
-                  <td>
-                    <div class="actions">
-                      <button class="btn btn-sm btn-ghost" (click)="voirHistorique(eq)">Historique</button>
-                      @if (auth.hasRole('ADMIN', 'RESPONSABLE')) {
-                        <button class="btn btn-sm btn-ghost" (click)="edit(eq)">Modifier</button>
-                        <button class="btn btn-sm btn-ghost-danger" (click)="remove(eq.id)">Supprimer</button>
-                      }
-                    </div>
-                  </td>
-                </tr>
-              } @empty {
-                <tr><td colspan="7" class="empty">Aucun équipement trouvé.</td></tr>
-              }
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- Fiche historique interventions (EF-04) -->
     @if (selectedEq()) {
-      <div class="card card--flush card--accent">
-        <div class="card-header">
+      <div class="veil" (click)="selectedEq.set(null)"></div>
+      <aside class="drawer">
+        <app-machine-art [type]="selectedEq()?.type" [statut]="selectedEq()?.statut ?? 'EN_SERVICE'" />
+        <div class="card-header" style="margin-top:16px">
           <h3>Historique · <span class="code">{{ selectedEq()?.code }}</span> {{ selectedEq()?.nom }}</h3>
           <button class="btn btn-sm btn-ghost" (click)="selectedEq.set(null)">Fermer</button>
         </div>
@@ -181,7 +147,7 @@ import { normalizePage } from '../../shared/page.util';
             </tbody>
           </table>
         </div>
-      </div>
+      </aside>
     }
   `
 })
@@ -198,6 +164,7 @@ export class EquipementsComponent {
   historique = signal<Intervention[]>([]);
   historiqueLoading = signal(false);
   editingId = signal<number | null>(null);
+  showForm = signal(false);
   errorMsg = signal('');
   successMsg = signal('');
   loading = signal(true);
@@ -279,7 +246,14 @@ export class EquipementsComponent {
     });
   }
 
+  nouveau() {
+    this.resetForm();
+    this.errorMsg.set('');
+    this.showForm.set(true);
+  }
+
   edit(eq: Equipement) {
+    this.showForm.set(true);
     this.errorMsg.set('');
     this.successMsg.set('');
     this.editingId.set(eq.id);
@@ -291,7 +265,6 @@ export class EquipementsComponent {
       dateMiseEnService: eq.dateMiseEnService ?? '',
       statut: eq.statut
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   remove(id: number) {
@@ -324,6 +297,7 @@ export class EquipementsComponent {
   }
 
   resetForm() {
+    this.showForm.set(false);
     this.editingId.set(null);
     this.form.reset();   // nonNullable → remet les valeurs initiales ('' et EN_SERVICE)
   }

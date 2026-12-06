@@ -14,20 +14,22 @@ import { normalizePage } from '../../shared/page.util';
   imports: [CommonModule, ReactiveFormsModule],
   template: `
     <div class="page-header">
-      <h2>Interventions</h2>
-      <p class="page-sub">Planification, suivi et clôture des interventions</p>
+      <div>
+        <h2>{{ auth.hasRole('ADMIN') ? 'Journal des interventions' : 'Ordres de travail' }}</h2>
+        <p class="page-sub">{{ auth.hasRole('ADMIN') ? 'Consultation et traçabilité' : 'Planification, suivi et clôture' }}</p>
+      </div>
+      @if (auth.hasRole('RESPONSABLE')) { <button class="btn btn-primary" (click)="nouveau()">+ Planifier</button> }
     </div>
 
     @if (errorMsg()) { <div class="alert-error">{{ errorMsg() }}</div> }
     @if (successMsg()) { <div class="alert-success">{{ successMsg() }}</div> }
 
-    @if (auth.hasRole('ADMIN', 'RESPONSABLE')) {
-    <!-- Formulaire planification / modification (Reactive Form) -->
-    <div class="card" [class.card--accent]="editingId()">
-      <div class="card-header">
-        <h3>{{ editingId() ? 'Modifier l’intervention #' + editingId() : 'Planifier une intervention' }}</h3>
-      </div>
-      <form [formGroup]="form" (ngSubmit)="save()">
+    @if (showForm() && auth.hasRole('RESPONSABLE')) {
+      <div class="veil" (click)="annulerModification()"></div>
+      <aside class="drawer">
+        <div class="card-header"><h2>{{ editingId() ? 'Modifier OT-' + editingId() : 'Nouvel ordre de travail' }}</h2></div>
+        @if (errorMsg()) { <div class="alert-error">{{ errorMsg() }}</div> }
+        <form [formGroup]="form" (ngSubmit)="save()">
         <div class="form-grid">
           <div>
             <label for="i-equipement">Équipement *</label>
@@ -76,18 +78,16 @@ import { normalizePage } from '../../shared/page.util';
           <button type="submit" class="btn btn-primary">
             {{ editingId() ? 'Enregistrer les modifications' : "Planifier l'intervention" }}
           </button>
-          @if (editingId()) {
-            <button type="button" class="btn btn-ghost" (click)="annulerModification()">Annuler</button>
-          }
+          <button type="button" class="btn btn-ghost" (click)="annulerModification()">Annuler</button>
         </div>
       </form>
-    </div>
-
+      </aside>
     }
 
     <!-- Bloc de clôture (Reactive Form + validateur croisé RG-03) -->
     @if (closingInterv()) {
-      <div class="card card--success">
+      <div class="veil" (click)="closingInterv.set(null)"></div>
+      <div class="drawer">
         <div class="card-header">
           <h3>Clôturer l'intervention #{{ closingInterv()?.id }} · <span class="code">{{ closingInterv()?.equipementCode }}</span></h3>
         </div>
@@ -203,13 +203,13 @@ import { normalizePage } from '../../shared/page.util';
                   <td class="muted">{{ i.statut === 'TERMINEE' ? (i.dureeMin + ' min / ' + i.cout + ' MAD') : '-' }}</td>
                   <td>
                     <div class="actions">
-                      @if (i.statut === 'PLANIFIEE') {
+                      @if (i.statut === 'PLANIFIEE' && auth.hasRole('RESPONSABLE')) {
                         <button class="btn btn-sm btn-ghost" (click)="demarrer(i.id)">Démarrer</button>
                       }
-                      @if (i.statut !== 'TERMINEE' && auth.hasRole('ADMIN', 'RESPONSABLE')) {
+                      @if (i.statut !== 'TERMINEE' && auth.hasRole('RESPONSABLE')) {
                         <button class="btn btn-sm btn-ghost" (click)="modifier(i)">Modifier</button>
                       }
-                      @if (i.statut === 'EN_COURS') {
+                      @if (i.statut === 'EN_COURS' && auth.hasRole('RESPONSABLE')) {
                         <button class="btn btn-sm btn-success" (click)="ouvrirCloture(i)">Clôturer</button>
                       }
                     </div>
@@ -258,6 +258,7 @@ export class InterventionsComponent implements OnInit {
   techniciens = signal<Technicien[]>([]);
   closingInterv = signal<Intervention | null>(null);
   editingId = signal<number | null>(null);
+  showForm = signal(false);
   errorMsg = signal('');
   successMsg = signal('');
 
@@ -409,7 +410,15 @@ export class InterventionsComponent implements OnInit {
     });
   }
 
+  nouveau() {
+    this.resetForm();
+    this.errorMsg.set('');
+    this.closingInterv.set(null);
+    this.showForm.set(true);
+  }
+
   modifier(i: Intervention) {
+    this.showForm.set(true);
     this.errorMsg.set('');
     this.successMsg.set('');
     this.closingInterv.set(null);
@@ -422,7 +431,6 @@ export class InterventionsComponent implements OnInit {
       cout: i.cout,
       description: i.description ?? ''
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   annulerModification() {
@@ -430,6 +438,7 @@ export class InterventionsComponent implements OnInit {
   }
 
   private resetForm() {
+    this.showForm.set(false);
     this.editingId.set(null);
     this.form.reset(this.defaults);   // reset() remet aussi l'état "touched" à zéro
   }

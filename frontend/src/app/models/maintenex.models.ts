@@ -67,3 +67,47 @@ export interface InterventionPayload {
   cout: number;
   description: string;
 }
+
+
+export interface Piece {
+  id: number;
+  reference: string;
+  designation: string;
+  stock: number;
+  seuilAlerte: number;
+  prixUnitaire: number;
+  enAlerte: boolean;
+}
+export type PiecePayload = Omit<Piece, 'id' | 'enAlerte'>;
+
+export interface LigneConsommation {
+  id: number;
+  pieceId: number;
+  reference: string;
+  designation: string;
+  quantite: number;
+  prixUnitaire: number;
+  total: number;
+}
+export interface Consommation { lignes: LigneConsommation[]; coutPieces: number }
+
+export interface PlanPreventif {
+  id: number;
+  equipementId: number;
+  equipementCode: string;
+  equipementNom: string;
+  technicienId: number;
+  technicienNom: string;
+  description: string;
+  periodiciteJours: number;
+  prochaineDate: string;
+  actif: boolean;
+}
+export interface PlanPayload {
+  equipementId: number | null;
+  technicienId: number | null;
+  description: string;
+  periodiciteJours: number;
+  prochaineDate: string;
+  actif: boolean;
+}

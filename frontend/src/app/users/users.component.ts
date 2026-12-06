@@ -9,8 +9,15 @@ import { ApiService } from '../services/api.service';
   selector: 'app-users',
   imports: [ReactiveFormsModule],
   template: `
-    <div class="page-header"><h2>Utilisateurs</h2></div>
-    <form [formGroup]="form" (ngSubmit)="save()">
+    <div class="page-header"><div><h2>Comptes &amp; rôles</h2><p class="page-sub">Qui accède à quoi</p></div>
+      <button class="btn btn-primary" (click)="nouveau()">+ Nouveau compte</button></div>
+    @if (!showForm() && error()) { <div class="alert-error">{{ error() }}</div> }
+    @if (showForm()) {
+      <div class="veil" (click)="reset()"></div>
+      <aside class="drawer">
+        <div class="card-header"><h2>{{ editing() ? 'Modifier le compte' : 'Nouveau compte' }}</h2></div>
+        @if (error()) { <div class="alert-error">{{ error() }}</div> }
+        <form [formGroup]="form" (ngSubmit)="save()">
       @if (!editing()) { <input formControlName="username" placeholder="Identifiant"> }
       <input formControlName="fullName" placeholder="Nom complet">
       <input formControlName="email" type="email" placeholder="Email">
@@ -28,9 +35,11 @@ import { ApiService } from '../services/api.service';
       }
       @if (editing()) { <label><input type="checkbox" formControlName="active"> Actif</label> }
       <button class="btn btn-primary" [disabled]="form.invalid">{{ editing() ? 'Modifier' : 'Ajouter' }}</button>
-      @if (editing()) { <button type="button" class="btn btn-ghost" (click)="reset()">Annuler</button> }
+      <button type="button" class="btn btn-ghost" (click)="reset()">Annuler</button>
     </form>
-    <p role="alert">{{ error() }}</p>
+      </aside>
+    }
+    <div class="card card--flush"><div class="table-wrap">
     <table>
       <thead><tr><th>Identifiant</th><th>Nom</th><th>Email</th><th>Rôle</th><th>Statut</th><th></th></tr></thead>
       <tbody>
@@ -42,9 +51,9 @@ import { ApiService } from '../services/api.service';
           </tr>
         }
       </tbody>
-    </table>`,
-  styles: `form{display:flex;flex-wrap:wrap;gap:8px;align-items:center}input,select,button{padding:6px}
-           table{width:100%;border-collapse:collapse}th,td{border-bottom:1px solid #ddd;padding:8px;text-align:left}`,
+    </table>
+    </div></div>`,
+  styles: `form{display:grid;gap:12px}label{display:flex;gap:8px;align-items:center}`,
 })
 export class UsersComponent {
   private http = inject(HttpClient);
@@ -53,6 +62,7 @@ export class UsersComponent {
   techniciens = signal<Technicien[]>([]);
   private api = inject(ApiService);
   editing = signal<User | null>(null);
+  showForm = signal(false);
   error = signal('');
   form = inject(FormBuilder).nonNullable.group({
     username: ['', Validators.required],
@@ -74,13 +84,20 @@ export class UsersComponent {
     this.http.get<User[]>(`${API}/users`).subscribe({ next: u => this.users.set(u), error: e => this.fail(e) });
   }
 
+  nouveau() {
+    this.reset();
+    this.showForm.set(true);
+  }
+
   edit(u: User) {
+    this.showForm.set(true);
     this.editing.set(u);
     this.setPasswordRules(false);
     this.form.patchValue({ ...u, phone: u.phone ?? '', password: '' });
   }
 
   reset() {
+    this.showForm.set(false);
     this.editing.set(null);
     this.setPasswordRules(true);
     this.form.reset();

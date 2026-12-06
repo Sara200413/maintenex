@@ -32,6 +32,7 @@ public class UserService {
     public UserResponse create(CreateUserRequest r) {
         if (repo.existsByUsername(r.username())) throw conflict("Nom d'utilisateur déjà utilisé");
         if (repo.existsByEmail(r.email())) throw conflict("Email déjà utilisé");
+        checkTechnicien(r.role(), r.technicienId(), null);
         AppUser u = new AppUser();
         u.setUsername(r.username());
         u.setPasswordHash(encoder.encode(r.password()));
@@ -49,6 +50,7 @@ public class UserService {
         if (u.getUsername().equals(currentUsername) && (r.role() != Role.ADMIN || !r.active()))
             throw conflict("Vous ne pouvez pas désactiver ou rétrograder votre propre compte");
         checkEmail(r.email(), id);
+        checkTechnicien(r.role(), r.technicienId(), id);
         u.setFullName(r.fullName());
         u.setEmail(r.email());
         u.setPhone(r.phone());
@@ -80,6 +82,16 @@ public class UserService {
         if (!encoder.matches(r.currentPassword(), u.getPasswordHash()))
             throw new BusinessRuleException("Mot de passe actuel incorrect");
         u.setPasswordHash(encoder.encode(r.newPassword()));
+    }
+
+    /** RG-13 : un compte TECHNICIEN est lié à une fiche technicien, et une fiche n'a qu'un seul compte. */
+    public void checkTechnicien(Role role, Long technicienId, Long selfId) {
+        if (role != Role.TECHNICIEN) return;
+        if (technicienId == null)
+            throw conflict("Un compte TECHNICIEN doit être lié à une fiche technicien (RG-13)");
+        boolean pris = selfId == null ? repo.existsByTechnicienId(technicienId)
+                                      : repo.existsByTechnicienIdAndIdNot(technicienId, selfId);
+        if (pris) throw conflict("Cette fiche technicien a déjà un compte (RG-13)");
     }
 
     private void checkEmail(String email, Long id) {

@@ -5,5 +5,7 @@ import { AuthService, Role } from './auth.service';
 export const authGuard: CanActivateFn = () =>
   inject(AuthService).user() ? true : inject(Router).createUrlTree(['/login']);
 
-export const roleGuard = (...roles: Role[]): CanActivateFn => () =>
-  inject(AuthService).hasRole(...roles) ? true : inject(Router).createUrlTree(['/profile']);
+export const roleGuard = (...roles: Role[]): CanActivateFn => () => {
+  const auth = inject(AuthService);
+  return auth.hasRole(...roles) ? true : inject(Router).parseUrl(auth.home());
+};

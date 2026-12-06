@@ -1,0 +1,33 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+actor Utilisateur
+participant "Angular\n(login + interceptor)" as FE
+participant "SecurityFilterChain\n(JWT resource server)" as SEC
+participant "AuthController" as AC
+database "Oracle\nAPP_USER" as DB
+
+== Connexion ==
+Utilisateur -> FE : identifiant + mot de passe
+FE -> AC : POST /api/auth/login
+AC -> DB : findByUsername
+AC -> AC : BCrypt.matches + compte actif
+AC --> FE : JWT HS256 (sub, exp)
+FE -> FE : stocke le jeton, redirige vers home(role)
+
+== Appel protégé ==
+FE -> SEC : GET /api/interventions\nAuthorization: Bearer jwt
+SEC -> DB : relit rôle et statut du compte
+alt compte inactif ou supprimé
+  SEC --> FE : 401
+else rôle TECHNICIEN
+  SEC -> SEC : InterventionAccess.scope() -> technicienId
+  SEC --> FE : 200 (ses interventions seulement, RG-14)
+else ADMIN / RESPONSABLE
+  SEC --> FE : 200 (toutes les interventions)
+end
+
+== Action interdite ==
+FE -> SEC : POST /api/interventions/9/terminer (intervention d'un autre)
+SEC --> FE : 403 (RG-14)
+@enduml

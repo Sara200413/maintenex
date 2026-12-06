@@ -1,0 +1,92 @@
+<section class="hero">
+  <div>
+    <p class="code">POSTE TECHNICIEN</p>
+    <h2>Bonjour {{ auth.user()?.fullName }}</h2>
+    <p class="muted">{{ fiche()?.specialite || 'Maintenance industrielle' }}</p>
+  </div>
+  <div class="gauges">
+    <div><b>{{ count('PLANIFIEE') }}</b><span>à faire</span></div>
+    <div [class.full]="enCours() >= 3"><b>{{ enCours() }}/3</b><span>en cours</span></div>
+    <div [class.late]="retards()"><b>{{ retards() }}</b><span>en retard</span></div>
+  </div>
+</section>
+
+@if (error()) { <div class="alert-error">{{ error() }}</div> }
+@if (message()) { <div class="alert-success">{{ message() }}</div> }
+
+<div class="tabs">
+  @for (t of tabs; track t.key) {
+    <button type="button" class="btn btn-ghost" [class.on]="tab() === t.key" (click)="tab.set(t.key)">{{ t.label }} · {{ count(t.key) }}</button>
+  }
+</div>
+
+@if (loading()) { <div class="empty">Chargement de vos ordres de travail…</div> }
+@else {
+  <div class="tiles">
+    @for (i of visible(); track i.id) {
+      <article class="tile">
+        <app-machine-art [type]="machine(i.equipementId)?.type" [statut]="machine(i.equipementId)?.statut ?? 'EN_SERVICE'" />
+        <div class="tile-top head"><span class="code">OT-{{ i.id }} · {{ i.equipementCode }}</span>
+          <span class="badge" [class.badge-red]="i.type === 'CORRECTIVE'">{{ i.type === 'CORRECTIVE' ? 'Corrective' : 'Préventive' }}</span></div>
+        <h3>{{ i.equipementNom }}</h3>
+        <p class="muted">{{ machine(i.equipementId)?.localisation }}</p>
+        <p>{{ i.description || 'Aucune consigne.' }}</p>
+        <p [class.late-date]="i.enRetard" class="muted">Prévue le {{ i.datePlanifiee }} @if (i.enRetard) { · en retard }</p>
+        <div class="actions">
+          @if (i.statut === 'PLANIFIEE') { <button class="btn btn-primary" [disabled]="enCours() >= 3" (click)="start(i)">▶ Démarrer</button> }
+          @if (i.statut === 'EN_COURS') {
+            <button class="btn btn-ghost" (click)="openPieces(i)">Pièces</button>
+            <button class="btn btn-success" (click)="openClose(i)">✓ Clôturer</button>
+          }
+          @if (i.statut === 'TERMINEE') {
+            <span class="ok-text">Réalisée le {{ i.dateRealisation }} · {{ i.dureeMin }} min</span>
+            <button class="btn btn-sm btn-ghost" (click)="openPieces(i)">Pièces</button>
+          }
+        </div>
+      </article>
+    } @empty { <p class="empty">Rien dans cette colonne.</p> }
+  </div>
+}
+
+@if (closing(); as c) {
+  <div class="veil" (click)="closing.set(null)"></div>
+  <aside class="drawer">
+    <h2>Clôture OT-{{ c.id }}</h2>
+    <p class="muted">{{ c.equipementNom }}</p>
+    <form [formGroup]="form" (ngSubmit)="confirm()">
+      <label for="d">Date de réalisation</label><input id="d" type="date" formControlName="dateRealisation">
+      @if (form.hasError('dateAvantPlanification')) { <small class="field-error">La date ne peut pas précéder la date planifiée.</small> }
+      <div class="field-block"><label for="m">Durée (minutes)</label><input id="m" type="number" min="1" formControlName="dureeMin"></div>
+      <div class="field-block"><label for="c">Coût (MAD)</label><input id="c" type="number" min="0" formControlName="cout"></div>
+      <div class="form-actions"><button class="btn btn-success" [disabled]="form.invalid">Valider la clôture</button><button type="button" class="btn btn-ghost" (click)="closing.set(null)">Annuler</button></div>
+    </form>
+  </aside>
+}
+
+@if (piecesOf(); as p) {
+  <div class="veil" (click)="piecesOf.set(null)"></div>
+  <aside class="drawer">
+    <h2>Pièces · OT-{{ p.id }}</h2>
+    <p class="muted">{{ p.equipementNom }}</p>
+    @if (pieceError()) { <div class="alert-error">{{ pieceError() }}</div> }
+    @for (l of conso().lignes; track l.id) {
+      <div class="line"><span><span class="code">{{ l.reference }}</span> · {{ l.designation }} × {{ l.quantite }}</span>
+        <span>{{ l.total | number:'1.2-2' }} MAD
+          @if (p.statut === 'EN_COURS') { <button type="button" class="btn btn-sm btn-ghost-danger" (click)="removeLigne(l.id)" aria-label="Retirer la pièce">×</button> }
+        </span></div>
+    } @empty { <p class="muted">Aucune pièce consommée.</p> }
+    <div class="line"><b>Coût des pièces</b><b>{{ conso().coutPieces | number:'1.2-2' }} MAD</b></div>
+    @if (p.statut === 'EN_COURS') {
+      <form [formGroup]="pieceForm" (ngSubmit)="addPiece()">
+        <div class="field-block"><label for="pc">Pièce</label>
+          <select id="pc" formControlName="pieceId"><option [ngValue]="null">Choisir une pièce…</option>
+            @for (c of catalogue(); track c.id) { <option [ngValue]="c.id" [disabled]="c.stock === 0">{{ c.reference }} · {{ c.designation }} ({{ c.stock }} en stock)</option> }</select></div>
+        <div class="field-block"><label for="pq">Quantité</label><input id="pq" type="number" min="1" formControlName="quantite"></div>
+        <div class="form-actions"><button class="btn btn-primary" [disabled]="pieceForm.invalid">Ajouter la pièce</button>
+          <button type="button" class="btn btn-ghost" (click)="piecesOf.set(null)">Fermer</button></div>
+      </form>
+    } @else {
+      <div class="form-actions"><button type="button" class="btn btn-ghost" (click)="piecesOf.set(null)">Fermer</button></div>
+    }
+  </aside>
+}

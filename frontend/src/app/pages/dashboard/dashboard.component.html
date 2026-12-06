@@ -1,0 +1,87 @@
+<div class="page-header">
+  <div>
+    <h2>{{ isAdmin ? "Vue d'ensemble" : 'Salle de pilotage' }}</h2>
+    <p class="page-sub">{{ isAdmin ? 'Santé du parc, coûts et comptes de la plateforme' : 'Priorités du jour et fiabilité des machines' }}</p>
+  </div>
+  @if (isAdmin) { <a class="btn btn-primary" routerLink="/users">Gérer les comptes</a> }
+  @else { <a class="btn btn-primary" routerLink="/interventions">Planifier une intervention</a> }
+</div>
+
+@if (error()) { <div class="alert-error">{{ error() }}</div> }
+@if (loading()) { <div class="empty">Démarrage des capteurs…</div> }
+@else if (!error()) {
+  <div class="kpi-grid">
+    <div class="card kpi kpi--ok"><div class="kpi-label">Disponibilité du parc</div><div class="kpi-value">{{ dispo() }}<span class="kpi-unit">%</span></div></div>
+    <div class="card kpi kpi--danger"><div class="kpi-label">Interventions en retard</div><div class="kpi-value">{{ retards().length }}</div></div>
+    <div class="card kpi"><div class="kpi-label">MTTR global</div><div class="kpi-value">{{ mttr() | number:'1.0-0' }}<span class="kpi-unit">min</span></div></div>
+    <div class="card kpi kpi--accent"><div class="kpi-label">Coût de maintenance</div><div class="kpi-value">{{ cout() | number:'1.0-0' }}<span class="kpi-unit">MAD</span></div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><h3>État du parc</h3></div>
+      <div class="donut-row">
+        <svg viewBox="0 0 42 42" class="donut" role="img" aria-label="Répartition du parc">
+          <circle cx="21" cy="21" r="15.915" fill="none" stroke="#0b1216" stroke-width="5"/>
+          @for (s of parc(); track s.label) {
+            <circle cx="21" cy="21" r="15.915" fill="none" stroke-width="5" [attr.stroke]="s.color" [attr.stroke-dasharray]="s.dash" [attr.stroke-dashoffset]="s.offset" transform="rotate(-90 21 21)"/>
+          }
+          <text x="21" y="23" text-anchor="middle">{{ equipements().length }}</text>
+        </svg>
+        <ul>@for (s of parc(); track s.label) { <li><i [style.background]="s.color"></i>{{ s.label }}<b>{{ s.n }}</b></li> }</ul>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>Pannes par machine</h3></div>
+      @for (s of stats(); track s.equipementId) {
+        <div class="bar"><span class="code">{{ s.code }}</span><div class="meter" style="--tone:var(--accent)"><i [style.width.%]="100 * s.nbPannes / maxPannes()"></i></div><b>{{ s.nbPannes }}</b></div>
+      } @empty { <p class="muted">Aucune donnée.</p> }
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><h3>Alertes retard</h3></div>
+      @for (i of retards(); track i.id) {
+        <div class="alert-row"><span class="beacon"></span><div><b>{{ i.equipementNom }}</b><small>{{ i.technicienNom }} · prévue le {{ i.datePlanifiee }}</small></div><span class="code">{{ i.equipementCode }}</span></div>
+      } @empty { <p class="ok-text">Aucun retard. Tout est sous contrôle.</p> }
+    </div>
+    @if (isAdmin) {
+      <div class="card">
+        <div class="card-header"><h3>Comptes de la plateforme</h3></div>
+        @for (c of comptes(); track c.role) { <div class="line"><span>{{ c.role }}</span><b>{{ c.n }}</b></div> }
+        @if (sansFiche().length) { <div class="alert-error">{{ sansFiche().length }} compte(s) technicien sans fiche liée.</div> }
+      </div>
+    } @else {
+      <div class="card">
+        <div class="card-header"><h3>7 prochains jours</h3><a routerLink="/planning">Ouvrir le planning</a></div>
+        @for (i of aVenir().slice(0, 6); track i.id) { <div class="line"><span>{{ i.datePlanifiee }} · {{ i.equipementNom }}</span><b>{{ i.technicienNom }}</b></div> }
+        @empty { <p class="muted">Rien de planifié.</p> }
+      </div>
+    }
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><h3>Stock bas</h3><a routerLink="/stock">Ouvrir le magasin</a></div>
+      @for (p of stockBas(); track p.id) {
+        <div class="alert-row"><span class="beacon"></span><div><b>{{ p.designation }}</b><small>{{ p.stock }} en stock · seuil {{ p.seuilAlerte }}</small></div><span class="code">{{ p.reference }}</span></div>
+      } @empty { <p class="ok-text">Toutes les pièces sont au-dessus du seuil.</p> }
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>Échéances préventives</h3><a routerLink="/preventif">Voir les plans</a></div>
+      @for (p of echeances(); track p.id) { <div class="line"><span>{{ p.prochaineDate }} · {{ p.equipementNom }}</span><b>{{ p.description }}</b></div> }
+      @empty { <p class="muted">Aucun plan actif.</p> }
+    </div>
+  </div>
+
+  <div class="card card--flush">
+    <div class="card-header"><h3>Fiabilité et coûts par équipement</h3></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Code</th><th>Nom</th><th class="num">Pannes</th><th class="num">MTTR (min)</th><th class="num">Coût (MAD)</th></tr></thead>
+      <tbody>@for (s of stats(); track s.equipementId) {
+        <tr><td><span class="code">{{ s.code }}</span></td><td>{{ s.nom }}</td><td class="num">{{ s.nbPannes }}</td><td class="num">{{ s.mttrMinutes }}</td><td class="num">{{ s.coutTotal | number:'1.2-2' }}</td></tr>
+      }</tbody>
+    </table></div>
+  </div>
+}

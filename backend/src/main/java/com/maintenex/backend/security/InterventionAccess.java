@@ -21,6 +21,17 @@ public class InterventionAccess {
         this.interventions = interventions;
     }
 
+    /** Id de la fiche technicien pour un TECHNICIEN (filtre obligatoire), null pour ADMIN/RESPONSABLE. */
+    @Transactional(readOnly = true)
+    public Long scope(String username) {
+        AppUser user = users.findByUsername(username)
+                .orElseThrow(() -> new AccessDeniedException("Compte inconnu"));
+        if (user.getRole() != Role.TECHNICIEN) return null;
+        if (user.getTechnicienId() == null)
+            throw new AccessDeniedException("Aucune fiche technicien liée à ce compte");
+        return user.getTechnicienId();
+    }
+
     @Transactional(readOnly = true)
     public void check(Long interventionId, String username) {
         AppUser user = users.findByUsername(username)

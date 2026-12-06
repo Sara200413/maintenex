@@ -1,0 +1,62 @@
+@startuml
+left to right direction
+skinparam monochrome true
+skinparam shadowing false
+
+actor "Administrateur" as Admin
+actor "Responsable\nmaintenance" as Resp
+actor "Technicien" as Tech
+
+rectangle "Maintenex - GMAO" {
+  usecase "S'authentifier (JWT)" as UC0
+  usecase "Gérer comptes et rôles" as UC1
+  usecase "Consulter vue d'ensemble\net indicateurs" as UC2
+  usecase "Gérer le parc machines" as UC3
+  usecase "Gérer les fiches techniciens" as UC4
+  usecase "Planifier / réaffecter\nune intervention" as UC5
+  usecase "Consulter le planning" as UC6
+  usecase "Consulter mes interventions\n(atelier)" as UC7
+  usecase "Démarrer une intervention" as UC8
+  usecase "Clôturer une intervention" as UC9
+  usecase "Gérer mon profil" as UC10
+  usecase "Gérer les plans préventifs" as UC11
+  usecase "Gérer le stock de pièces" as UC12
+  usecase "Consommer des pièces" as UC13
+}
+
+Admin --> UC1
+Admin --> UC2
+Admin --> UC3
+Admin --> UC4
+Admin --> UC5
+Resp --> UC2
+Resp --> UC3
+Resp --> UC4
+Resp --> UC5
+Resp --> UC6
+Tech --> UC7
+Tech --> UC8
+Tech --> UC9
+Tech --> UC6
+
+Admin --> UC11
+Admin --> UC12
+Resp --> UC11
+Resp --> UC12
+Tech --> UC13
+UC13 .> UC8 : <<extend>>
+Admin --> UC10
+Resp --> UC10
+Tech --> UC10
+
+UC1 .> UC0 : <<include>>
+UC2 .> UC0 : <<include>>
+UC7 .> UC0 : <<include>>
+UC8 .> UC7 : <<extend>>
+UC9 .> UC7 : <<extend>>
+
+note bottom of UC7
+  RG-14 : seules les interventions
+  du technicien connecté sont visibles
+end note
+@enduml

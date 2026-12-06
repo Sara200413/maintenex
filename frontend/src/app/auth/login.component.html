@@ -1,0 +1,78 @@
+<div class="stage" [class]="'stage ' + state()">
+  <section class="scene" aria-hidden="true">
+    <svg viewBox="0 0 800 900" preserveAspectRatio="xMidYMid slice">
+      <g class="wires" fill="none" stroke="#2dd4bf" stroke-width="2">
+        <path d="M0 150H190L240 200H520L570 150H800"/><path d="M0 640H120L170 590H420"/><path d="M640 0V230L690 280H800"/>
+      </g>
+      <g transform="translate(250 360)"><path class="gear cw" [attr.d]="big" fill="#1d2d36" stroke="#ff8a1f" stroke-width="3" fill-rule="evenodd"/></g>
+      <g transform="translate(461 258)"><path class="gear ccw" [attr.d]="mid" fill="#223540" stroke="#4d6b7a" stroke-width="3" fill-rule="evenodd"/></g>
+      <g transform="translate(470 455)"><path class="gear ccw fast" [attr.d]="small" fill="#1d2d36" stroke="#2dd4bf" stroke-width="3" fill-rule="evenodd"/></g>
+
+      <!-- bras robotisé -->
+      <g transform="translate(660 700)">
+        <rect x="-50" y="0" width="100" height="40" rx="6" fill="#2c414d"/>
+        <g class="arm">
+          <path d="M0 0L-30 -150" stroke="#ff8a1f" stroke-width="24" stroke-linecap="round"/>
+          <g transform="translate(-30 -150)">
+            <g class="forearm">
+              <path d="M0 0L-130 -20" stroke="#f76b0b" stroke-width="18" stroke-linecap="round"/>
+              <path d="M-130 -20v34m-16 14l16-14 16 14" stroke="#8ca2ae" stroke-width="7" fill="none"/>
+              <circle class="spark" cx="-130" cy="20" r="7" fill="#ffe08a"/>
+            </g>
+            <circle r="15" fill="#11191e" stroke="#8ca2ae" stroke-width="4"/>
+          </g>
+          <circle r="19" fill="#11191e" stroke="#8ca2ae" stroke-width="5"/>
+        </g>
+      </g>
+
+      <!-- convoyeur -->
+      <rect x="-20" y="765" width="620" height="34" rx="17" fill="#223540"/>
+      <path class="belt" d="M0 782H590" stroke="#8ca2ae" stroke-width="4" stroke-dasharray="14 14"/>
+      <g class="boxes">
+        @for (x of [-200, 0, 200, 400]; track x) {
+          <g [attr.transform]="'translate(' + x + ' 715)'"><rect width="60" height="50" rx="4" fill="#b57c42"/><path d="M30 0v50" stroke="#e2b27a" stroke-width="6"/></g>
+        }
+      </g>
+      <path d="M0 840H800" stroke="#ff8a1f" stroke-width="14" stroke-dasharray="24 20" opacity=".55"/>
+    </svg>
+    <div class="pitch">
+      <h1>MAINTENEX</h1>
+      <p>Chaque machine suivie. Chaque panne maîtrisée.</p>
+    </div>
+  </section>
+
+  <section class="access">
+    <form class="panel" [formGroup]="form" (ngSubmit)="submit()">
+      <i class="laser"></i>
+      <div class="badge-ring">
+        <svg viewBox="-60 -60 120 120">
+          <path class="gear cw" [attr.d]="small" fill="none" stroke="currentColor" stroke-width="4" fill-rule="evenodd"/>
+        </svg>
+      </div>
+      <h2>Contrôle d'accès</h2>
+      <p class="muted">Identifiez-vous pour entrer dans l'atelier</p>
+
+      <label for="u">Identifiant</label>
+      <input id="u" formControlName="username" autocomplete="username" placeholder="ex : admin">
+      <label for="p">Mot de passe</label>
+      <div class="secret">
+        <input id="p" [type]="reveal() ? 'text' : 'password'" formControlName="password" autocomplete="current-password" placeholder="••••••••">
+        <button type="button" (click)="reveal.set(!reveal())">{{ reveal() ? 'Masquer' : 'Voir' }}</button>
+      </div>
+
+      <p class="status" role="status">
+        @switch (state()) {
+          @case ('checking') { Vérification en cours… }
+          @case ('granted') { Accès autorisé. Démarrage des systèmes… }
+          @case ('denied') { {{ error() }} }
+        }
+      </p>
+      <button class="btn btn-primary go" [disabled]="form.invalid || state() === 'checking' || state() === 'granted'">
+        Démarrer la session
+      </button>
+    </form>
+  </section>
+
+  <div class="shutter left"></div>
+  <div class="shutter right"></div>
+</div>

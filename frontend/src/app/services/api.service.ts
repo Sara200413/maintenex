@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Equipement, EquipementStat, Intervention, InterventionPayload, Page, Technicien } from '../models/maintenex.models';
+import { Consommation, Equipement, EquipementStat, Intervention, InterventionPayload, Page, Piece, PiecePayload, PlanPayload, PlanPreventif, Technicien } from '../models/maintenex.models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -80,5 +80,29 @@ export class ApiService {
   }
   getMttr(): Observable<{ mttrGlobalMinutes: number; parEquipement: EquipementStat[] }> {
     return this.http.get<{ mttrGlobalMinutes: number; parEquipement: EquipementStat[] }>(`${this.baseUrl}/stats/mttr`);
+  }
+
+  // Pièces de rechange (lot 1)
+  getPieces(): Observable<Piece[]> { return this.http.get<Piece[]>(`${this.baseUrl}/pieces`); }
+  createPiece(d: PiecePayload): Observable<Piece> { return this.http.post<Piece>(`${this.baseUrl}/pieces`, d); }
+  updatePiece(id: number, d: PiecePayload): Observable<Piece> { return this.http.put<Piece>(`${this.baseUrl}/pieces/${id}`, d); }
+  deletePiece(id: number): Observable<void> { return this.http.delete<void>(`${this.baseUrl}/pieces/${id}`); }
+  getConsommation(interventionId: number): Observable<Consommation> {
+    return this.http.get<Consommation>(`${this.baseUrl}/interventions/${interventionId}/pieces`);
+  }
+  consommerPiece(interventionId: number, pieceId: number, quantite: number): Observable<Consommation> {
+    return this.http.post<Consommation>(`${this.baseUrl}/interventions/${interventionId}/pieces`, { pieceId, quantite });
+  }
+  annulerConsommation(interventionId: number, ligneId: number): Observable<Consommation> {
+    return this.http.delete<Consommation>(`${this.baseUrl}/interventions/${interventionId}/pieces/${ligneId}`);
+  }
+
+  // Maintenance préventive récurrente (lot 1)
+  getPlans(): Observable<PlanPreventif[]> { return this.http.get<PlanPreventif[]>(`${this.baseUrl}/plans`); }
+  createPlan(d: PlanPayload): Observable<PlanPreventif> { return this.http.post<PlanPreventif>(`${this.baseUrl}/plans`, d); }
+  updatePlan(id: number, d: PlanPayload): Observable<PlanPreventif> { return this.http.put<PlanPreventif>(`${this.baseUrl}/plans/${id}`, d); }
+  deletePlan(id: number): Observable<void> { return this.http.delete<void>(`${this.baseUrl}/plans/${id}`); }
+  genererPlans(): Observable<{ interventionsCreees: number }> {
+    return this.http.post<{ interventionsCreees: number }>(`${this.baseUrl}/plans/generer`, {});
   }
 }

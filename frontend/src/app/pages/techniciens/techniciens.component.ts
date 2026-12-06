@@ -12,19 +12,40 @@ import { errorMessage } from '../../shared/validators';
   imports: [CommonModule, ReactiveFormsModule],
   template: `
     <div class="page-header">
-      <h2>Techniciens</h2>
-      <p class="page-sub">Équipe de maintenance et charge de travail</p>
+      <div><h2>Équipe de maintenance</h2><p class="page-sub">Compétences et charge de travail</p></div>
+      @if (auth.hasRole('ADMIN', 'RESPONSABLE')) { <button class="btn btn-primary" (click)="nouveau()">+ Ajouter un technicien</button> }
     </div>
-
     @if (errorMsg()) { <div class="alert-error">{{ errorMsg() }}</div> }
     @if (successMsg()) { <div class="alert-success">{{ successMsg() }}</div> }
-
-    @if (auth.hasRole('ADMIN', 'RESPONSABLE')) {
-    <div class="card" [class.card--accent]="editingId()">
-      <div class="card-header">
-        <h3>{{ editingId() ? 'Modifier le technicien' : 'Ajouter un technicien' }}</h3>
+    @if (loading()) { <div class="empty">Chargement des techniciens...</div> }
+    @else if (loadError()) { <div class="empty error-text">{{ loadError() }}</div> }
+    @else {
+      <div class="tiles">
+        @for (t of techniciens(); track t.id) {
+          <article class="tile">
+            <div style="display:flex;gap:14px;align-items:center">
+              <div class="avatar">{{ t.nom.charAt(0) }}</div>
+              <div><h3>{{ t.nom }}</h3><div class="muted">{{ t.specialite }}</div></div>
+            </div>
+            <p class="muted">{{ t.email }}</p>
+            <div class="tile-top"><span class="muted">Charge</span><b>{{ t.chargeActuelle }} intervention(s)</b></div>
+            <div class="meter" [style.--tone]="t.chargeActuelle >= 3 ? 'var(--danger)' : 'var(--accent-2)'"><i [style.width.%]="t.chargeActuelle >= 5 ? 100 : t.chargeActuelle * 20"></i></div>
+            @if (auth.hasRole('ADMIN', 'RESPONSABLE')) {
+              <div class="actions">
+                <button class="btn btn-sm btn-ghost" (click)="edit(t)">Modifier</button>
+                <button class="btn btn-sm btn-ghost-danger" (click)="remove(t.id)">Supprimer</button>
+              </div>
+            }
+          </article>
+        } @empty { <div class="empty">Aucun technicien enregistré.</div> }
       </div>
-      <form [formGroup]="form" (ngSubmit)="save()">
+    }
+    @if (showForm()) {
+      <div class="veil" (click)="resetForm()"></div>
+      <aside class="drawer">
+        <div class="card-header"><h2>{{ editingId() ? 'Modifier' : 'Nouveau technicien' }}</h2></div>
+        @if (errorMsg()) { <div class="alert-error">{{ errorMsg() }}</div> }
+        <form [formGroup]="form" (ngSubmit)="save()">
         <div class="form-grid">
           <div>
             <label for="t-nom">Nom complet *</label>
@@ -44,56 +65,11 @@ import { errorMessage } from '../../shared/validators';
         </div>
         <div class="form-actions">
           <button type="submit" class="btn btn-primary">{{ editingId() ? 'Mettre à jour' : 'Ajouter' }}</button>
-          @if (editingId()) {
-            <button type="button" class="btn btn-ghost" (click)="resetForm()">Annuler</button>
-          }
+          <button type="button" class="btn btn-ghost" (click)="resetForm()">Annuler</button>
         </div>
       </form>
-    </div>
-
+      </aside>
     }
-
-    <div class="card card--flush">
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Nom</th>
-              <th>Spécialité</th>
-              <th>Email</th>
-              <th>Charge (en cours + planifiées)</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            @if (loading()) {
-              <tr><td colspan="5" class="empty">Chargement des techniciens...</td></tr>
-            } @else if (loadError()) {
-              <tr><td colspan="5" class="empty error-text">{{ loadError() }}</td></tr>
-            } @else {
-              @for (t of techniciens(); track t.id) {
-                <tr>
-                  <td><strong>{{ t.nom }}</strong></td>
-                  <td class="muted">{{ t.specialite }}</td>
-                  <td class="muted">{{ t.email }}</td>
-                  <td><span class="badge badge-blue">{{ t.chargeActuelle }} intervention(s)</span></td>
-                  <td>
-                    <div class="actions">
-                      @if (auth.hasRole('ADMIN', 'RESPONSABLE')) {
-                        <button class="btn btn-sm btn-ghost" (click)="edit(t)">Modifier</button>
-                        <button class="btn btn-sm btn-ghost-danger" (click)="remove(t.id)">Supprimer</button>
-                      }
-                    </div>
-                  </td>
-                </tr>
-              } @empty {
-                <tr><td colspan="5" class="empty">Aucun technicien enregistré.</td></tr>
-              }
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
   `
 })
 export class TechniciensComponent implements OnInit {
@@ -105,6 +81,7 @@ export class TechniciensComponent implements OnInit {
 
   techniciens = signal<Technicien[]>([]);
   editingId = signal<number | null>(null);
+  showForm = signal(false);
   errorMsg = signal('');
   successMsg = signal('');
   loading = signal(true);
@@ -159,15 +136,22 @@ export class TechniciensComponent implements OnInit {
     });
   }
 
+  nouveau() {
+    this.resetForm();
+    this.errorMsg.set('');
+    this.showForm.set(true);
+  }
+
   edit(t: Technicien) {
+    this.showForm.set(true);
     this.errorMsg.set('');
     this.successMsg.set('');
     this.editingId.set(t.id);
     this.form.reset({ nom: t.nom, specialite: t.specialite ?? '', email: t.email ?? '' });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   resetForm() {
+    this.showForm.set(false);
     this.editingId.set(null);
     this.form.reset();
   }

@@ -33,18 +33,21 @@ public class InterventionController {
             @RequestParam(required = false) Long equipementId,
             @RequestParam(required = false) TypeIntervention type,
             @RequestParam(required = false) StatutIntervention statut,
-            @org.springframework.data.web.PageableDefault(size = 20) org.springframework.data.domain.Pageable pageable) {
-        return interventionService.getAll(equipementId, type, statut, pageable);
+            @org.springframework.data.web.PageableDefault(size = 20) org.springframework.data.domain.Pageable pageable,
+            Principal p) {
+        // un technicien ne voit que ses interventions (RG-14)
+        return interventionService.getAll(equipementId, type, statut, access.scope(p.getName()), pageable);
     }
 
     @GetMapping("/{id}")
-    public InterventionResponseDTO getById(@PathVariable Long id) {
+    public InterventionResponseDTO getById(@PathVariable Long id, Principal p) {
+        access.check(id, p.getName());
         return interventionService.getById(id);
     }
 
     @GetMapping("/a-venir")
-    public List<InterventionResponseDTO> getAVenir() {
-        return interventionService.getAVenirEtRetards();
+    public List<InterventionResponseDTO> getAVenir(Principal p) {
+        return interventionService.getAVenirEtRetards(access.scope(p.getName()));
     }
 
     @PostMapping

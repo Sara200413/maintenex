@@ -1,0 +1,39 @@
+.stage{position:fixed;inset:0;display:grid;grid-template-columns:1.35fr 1fr;background:#070b0e;overflow:hidden}
+.scene{position:relative;overflow:hidden;background:radial-gradient(circle at 35% 40%,#ff8a1f22,transparent 55%)}
+.scene>svg{width:100%;height:100%}
+.pitch{position:absolute;left:44px;top:36px}
+.pitch h1{font:700 62px var(--title);letter-spacing:8px;background:linear-gradient(90deg,#fff 30%,#ff8a1f 50%,#fff 70%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s linear infinite}
+.pitch p{margin:4px 0;color:var(--muted)}
+.gear{animation:spin 24s linear infinite}.ccw{animation-direction:reverse;animation-duration:16.5s}.fast{animation-duration:12s}
+.checking .gear{animation-duration:2.5s}
+.wires path{stroke-dasharray:6 14;opacity:.45;animation:wire 1.4s linear infinite}
+.belt{animation:wire 1s linear infinite}
+.boxes{animation:move 5s linear infinite}
+.arm{animation:arm 5s ease-in-out infinite}.forearm{animation:fore 5s ease-in-out infinite}
+.spark{animation:spark .35s steps(2) infinite;filter:drop-shadow(0 0 10px #ffc247)}
+.access{display:grid;place-items:center;padding:24px;border-left:1px solid var(--line);background:#0a1014cc}
+.panel{--tone:var(--accent);position:relative;overflow:hidden;width:min(390px,100%);padding:34px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(160deg,#1a2831ee,#0e161bee);box-shadow:0 30px 80px #000a,0 0 60px #ff8a1f14;animation:rise .8s .15s both;transition:border-color .3s,box-shadow .3s}
+.panel h2{text-align:center;font-size:30px}.panel>p.muted{text-align:center;margin:4px 0 20px}
+.panel label{margin-top:14px}
+.laser{position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--tone),transparent);box-shadow:0 0 18px 3px var(--tone);animation:scan 3.6s ease-in-out infinite;opacity:.7;pointer-events:none}
+.badge-ring{width:84px;height:84px;margin:0 auto 14px;padding:12px;border-radius:50%;color:var(--tone);border:1px dashed var(--tone);box-shadow:0 0 30px color-mix(in srgb,var(--tone) 35%,transparent)}
+.badge-ring svg{width:100%;height:100%;overflow:visible}.badge-ring .gear{animation-duration:8s}
+.secret{display:flex;gap:8px}.secret button{background:none;border:1px solid var(--line);border-radius:10px;color:var(--muted);padding:0 12px;cursor:pointer}
+.status{min-height:22px;margin:14px 0 8px;text-align:center;color:var(--tone);font-size:13px}
+.go{width:100%;height:48px;text-transform:uppercase;letter-spacing:1.5px}
+.checking .panel{--tone:var(--accent-2)}.checking .laser{animation-duration:.9s;opacity:1}
+.granted .panel{--tone:var(--ok);border-color:var(--ok);box-shadow:0 0 70px #3ddc8455}
+.denied .panel{--tone:var(--danger);border-color:var(--danger);animation:shake .45s}
+.shutter{position:absolute;top:0;bottom:0;width:50.5%;background:repeating-linear-gradient(0deg,#17222a 0 28px,#0e161b 28px 30px);visibility:hidden}
+.left{left:0;transform:translateX(-100%);border-right:6px solid var(--accent)}.right{right:0;transform:translateX(100%);border-left:6px solid var(--accent)}
+.granted .shutter{visibility:visible;animation:close .55s .5s cubic-bezier(.7,0,.3,1) forwards}
+@keyframes close{to{transform:none}}
+@keyframes wire{to{stroke-dashoffset:-28}}
+@keyframes move{to{transform:translateX(200px)}}
+@keyframes arm{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(14deg)}}
+@keyframes fore{0%,100%{transform:rotate(-22deg)}50%{transform:rotate(10deg)}}
+@keyframes spark{50%{opacity:.1}}
+@keyframes scan{0%,100%{top:0}50%{top:calc(100% - 2px)}}
+@keyframes shine{to{background-position:-250% 0}}
+@keyframes shake{20%,60%{transform:translateX(-12px)}40%,80%{transform:translateX(12px)}}
+@media (max-width:860px){.stage{grid-template-columns:1fr}.scene{display:none}}

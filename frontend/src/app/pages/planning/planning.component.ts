@@ -1,86 +1,68 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ApiService } from '../../services/api.service';
+import { Component, computed, inject, signal } from '@angular/core';
+import { AuthService } from '../../auth/auth.service';
 import { Intervention } from '../../models/maintenex.models';
+import { ApiService } from '../../services/api.service';
+
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 @Component({
   selector: 'app-planning',
-  standalone: true,
-  imports: [CommonModule],
   template: `
-    <div class="page-header">
-      <h2>Planning</h2>
-      <p class="page-sub">7 prochains jours et interventions en retard</p>
-    </div>
-
-    @if (errorMsg()) { <div class="alert-error">{{ errorMsg() }}</div> }
-    @if (successMsg()) { <div class="alert-success">{{ successMsg() }}</div> }
-
-    <div class="card card--flush">
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Priorité</th>
-              <th>Date planifiée</th>
-              <th>Équipement</th>
-              <th>Type</th>
-              <th>Technicien</th>
-              <th>Statut</th>
-              <th>Action rapide</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (item of items(); track item.id) {
-              <tr [class.row-late]="item.enRetard">
-                <td>
-                  @if (item.enRetard) { <span class="badge badge-red">En retard</span> }
-                  @else { <span class="badge badge-blue">À venir</span> }
-                </td>
-                <td [class.late-date]="item.enRetard"><strong>{{ item.datePlanifiee }}</strong></td>
-                <td><span class="code">{{ item.equipementCode }}</span> <span class="muted">{{ item.equipementNom }}</span></td>
-                <td>{{ lbl(item.type) }}</td>
-                <td>{{ item.technicienNom }}</td>
-                <td><span class="badge badge-orange">{{ lbl(item.statut) }}</span></td>
-                <td>
-                  @if (item.statut === 'PLANIFIEE') {
-                    <button class="btn btn-sm btn-primary" (click)="demarrer(item.id)">Démarrer</button>
-                  } @else {
-                    <span class="muted">Déjà en cours</span>
-                  }
-                </td>
-              </tr>
-            } @empty {
-              <tr><td colspan="7" class="empty">Aucune intervention prévue dans les 7 prochains jours.</td></tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    </div>
-  `
+    <div class="page-header"><div>
+      <h2>{{ auth.hasRole('TECHNICIEN') ? 'Mon planning' : "Planning de l'atelier" }}</h2>
+      <p class="page-sub">Retards et 7 prochains jours</p>
+    </div></div>
+    @if (error()) { <div class="alert-error">{{ error() }}</div> }
+    <div class="board">
+      @for (c of columns(); track c.key) {
+        <section [class.late]="c.key === 'late'">
+          <header><b>{{ c.label }}</b><span class="count">{{ c.items.length }}</span></header>
+          @for (i of c.items; track i.id) {
+            <article [class.run]="i.statut === 'EN_COURS'">
+              <span class="code">{{ i.equipementCode }}</span>
+              <b>{{ i.equipementNom }}</b>
+              <small>{{ i.technicienNom }}</small>
+              <small>{{ i.type === 'CORRECTIVE' ? 'Corrective' : 'Préventive' }}@if (c.key === 'late') { · {{ i.datePlanifiee }} }</small>
+              @if (i.statut === 'PLANIFIEE') { <button class="btn btn-sm btn-primary" (click)="start(i.id)">Démarrer</button> }
+              @else { <span class="badge badge-orange">En cours</span> }
+            </article>
+          }
+        </section>
+      }
+    </div>`,
+  styles: `.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(210px,1fr);gap:14px;overflow-x:auto;padding-bottom:12px}
+    section{background:#11191ecc;border:1px solid var(--line);border-radius:14px;padding:12px;min-height:340px;animation:rise .4s both}
+    section.late{border-color:#ff5d6c77}header{display:flex;justify-content:space-between;margin-bottom:12px;text-transform:capitalize}
+    article{display:grid;gap:4px;justify-items:start;padding:12px;margin-bottom:10px;border-radius:10px;background:var(--panel-2);border-left:4px solid var(--info)}
+    article.run{border-left-color:var(--warn)}.late article{border-left-color:var(--danger)}small{color:var(--muted)}`,
 })
-export class PlanningComponent implements OnInit {
-  lbl(s?: string | null): string { return (s ?? '').replace(/_/g, ' '); }
-
+export class PlanningComponent {
+  auth = inject(AuthService);
   private api = inject(ApiService);
   items = signal<Intervention[]>([]);
-  errorMsg = signal('');
-  successMsg = signal('');
+  error = signal('');
 
-  ngOnInit() { this.load(); }
+  columns = computed(() => {
+    const days = Array.from({ length: 8 }, (_, n) => { const d = new Date(); d.setDate(d.getDate() + n); return d; });
+    const today = iso(days[0]);
+    return [
+      { key: 'late', label: 'En retard', items: this.items().filter(i => i.datePlanifiee < today) },
+      ...days.map((d, n) => ({
+        key: iso(d),
+        label: n === 0 ? "Aujourd'hui" : d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }),
+        items: this.items().filter(i => i.datePlanifiee === iso(d)),
+      })),
+    ];
+  });
+
+  constructor() { this.load(); }
 
   load() {
-    this.api.getInterventionsAVenir().subscribe(data => this.items.set(data));
+    this.api.getInterventionsAVenir().subscribe({ next: d => this.items.set(d), error: () => this.error.set('Impossible de charger le planning.') });
   }
 
-  demarrer(id: number) {
-    this.errorMsg.set('');
-    this.api.demarrerIntervention(id).subscribe({
-      next: () => {
-        this.successMsg.set('Intervention démarrée !');
-        this.load();
-      },
-      error: (err) => this.errorMsg.set(err.error?.detail || 'Erreur (technicien surchargé ?)')
-    });
+  start(id: number) {
+    this.error.set('');
+    this.api.demarrerIntervention(id).subscribe({ next: () => this.load(), error: e => this.error.set(e.error?.detail ?? 'Démarrage impossible.') });
   }
 }

@@ -41,11 +41,13 @@ public class InterventionService {
             Long equipementId,
             TypeIntervention type,
             StatutIntervention statut,
+            Long technicienId,
             org.springframework.data.domain.Pageable pageable) {
         List<InterventionResponseDTO> filtered = interventionRepository.findAllWithDetails().stream()
                 .filter(i -> equipementId == null || i.getEquipement().getId().equals(equipementId))
                 .filter(i -> type == null || i.getType() == type)
                 .filter(i -> statut == null || i.getStatut() == statut)
+                .filter(i -> technicienId == null || i.getTechnicien().getId().equals(technicienId))
                 .map(this::toDTO)
                 .toList();
 
@@ -62,8 +64,9 @@ public class InterventionService {
         return toDTO(i);
     }
 
-    public List<InterventionResponseDTO> getAVenirEtRetards() {
+    public List<InterventionResponseDTO> getAVenirEtRetards(Long technicienId) {
         return interventionRepository.findAVenirOuEnRetard(LocalDate.now().plusDays(7)).stream()
+                .filter(i -> technicienId == null || i.getTechnicien().getId().equals(technicienId))
                 .map(this::toDTO)
                 .toList();
     }

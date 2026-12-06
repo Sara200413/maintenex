@@ -30,6 +30,11 @@ export class AuthService {
     return !!u && roles.includes(u.role);
   }
 
+  /** Page d'accueil propre à chaque rôle. */
+  home() {
+    return !this.user() ? '/login' : this.hasRole('TECHNICIEN') ? '/atelier' : '/dashboard';
+  }
+
   login(username: string, password: string) {
     return this.http.post<{ token: string; user: User }>(`${API}/auth/login`, { username, password })
       .pipe(tap(s => this.save(s)));

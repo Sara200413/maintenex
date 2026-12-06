@@ -1,0 +1,7 @@
+.hero{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:28px;margin-bottom:20px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(110deg,#0f3a38,#11191e 65%);position:relative;overflow:hidden}
+.hero::after{content:'';position:absolute;inset:auto 0 0 0;height:6px;background:repeating-linear-gradient(135deg,#2dd4bf 0 12px,transparent 12px 24px)}
+.gauges{display:flex;gap:14px}.gauges div{min-width:100px;text-align:center;padding:12px;border-radius:12px;background:#0006;border:1px solid var(--line)}
+.gauges b{display:block;font:700 34px var(--title)}.gauges span{font-size:12px;color:var(--muted)}
+.gauges .late b{color:var(--danger)}.gauges .full b{color:var(--warn)}
+.tabs{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap}.tabs .on{border-color:var(--accent-2);background:#2dd4bf22}
+.head{margin-top:12px}

@@ -48,6 +48,14 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/api/users/**").hasRole("ADMIN")
                         .requestMatchers("/api/profile/**").authenticated()
+                        // RG-14 : le technicien ne voit ni la liste du personnel ni les indicateurs de gestion
+                        // plans préventifs : gestion uniquement ; pièces d'une intervention : contrôle fin dans le contrôleur
+                        .requestMatchers("/api/plans/**").hasAnyRole(gestion)
+                        .requestMatchers("/api/interventions/*/pieces", "/api/interventions/*/pieces/*")
+                            .hasAnyRole("ADMIN", "RESPONSABLE", "TECHNICIEN")
+                        .requestMatchers(HttpMethod.GET, "/api/pieces/**").authenticated()
+                        .requestMatchers("/api/pieces/**").hasAnyRole(gestion)
+                        .requestMatchers(HttpMethod.GET, "/api/techniciens/**", "/api/stats/**").hasAnyRole(gestion)
                         .requestMatchers(HttpMethod.GET, metier).authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/interventions/*/demarrer", "/api/interventions/*/terminer")
                             .hasAnyRole("ADMIN", "RESPONSABLE", "TECHNICIEN")
