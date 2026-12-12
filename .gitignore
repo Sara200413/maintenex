@@ -5,4 +5,5 @@ dist/
 .idea/
 .vscode/
 *.log
-.env
+.env.idea/
+hs_err_pid*.log
