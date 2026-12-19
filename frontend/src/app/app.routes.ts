@@ -6,6 +6,7 @@ import { LoginComponent } from './auth/login.component';
 import { AtelierComponent } from './pages/atelier/atelier.component';
 import { DashboardComponent } from './pages/dashboard/dashboard.component';
 import { EquipementsComponent } from './pages/equipements/equipements.component';
+import { IaComponent } from './pages/ia/ia.component';
 import { InterventionsComponent } from './pages/interventions/interventions.component';
 import { PreventifComponent } from './pages/preventif/preventif.component';
 import { StockComponent } from './pages/stock/stock.component';
@@ -25,6 +26,7 @@ export const routes: Routes = [
   { path: 'interventions', component: InterventionsComponent, canActivate: [authGuard, gestion] },
   { path: 'planning', component: PlanningComponent, canActivate: [authGuard, roleGuard('RESPONSABLE', 'TECHNICIEN')] },
   { path: 'preventif', component: PreventifComponent, canActivate: [authGuard, gestion] },
+  { path: 'ia', component: IaComponent, canActivate: [authGuard, gestion] },
   { path: 'stock', component: StockComponent, canActivate: [authGuard, gestion] },
   { path: 'techniciens', component: TechniciensComponent, canActivate: [authGuard, gestion] },
   { path: 'profile', component: ProfileComponent, canActivate: [authGuard] },

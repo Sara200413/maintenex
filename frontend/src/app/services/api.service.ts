@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Consommation, Equipement, EquipementStat, Intervention, InterventionPayload, Page, Piece, PiecePayload, PlanPayload, PlanPreventif, Technicien } from '../models/maintenex.models';
+import { Affectation, Competence, EcartCompetence, NiveauCompetence, Consommation, Equipement, EquipementStat, Intervention, InterventionPayload, Page, Piece, PiecePayload, PlanPayload, PlanPreventif, Technicien } from '../models/maintenex.models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -105,4 +105,17 @@ export class ApiService {
   genererPlans(): Observable<{ interventionsCreees: number }> {
     return this.http.post<{ interventionsCreees: number }>(`${this.baseUrl}/plans/generer`, {});
   }
+
+  // Couche IA : affectation intelligente
+  getCompetences(): Observable<Competence[]> { return this.http.get<Competence[]>(`${this.baseUrl}/ia/competences`); }
+  getNiveaux(technicienId: number): Observable<NiveauCompetence[]> {
+    return this.http.get<NiveauCompetence[]>(`${this.baseUrl}/ia/techniciens/${technicienId}/competences`);
+  }
+  setNiveaux(technicienId: number, niveaux: { competenceId: number; niveau: number }[]): Observable<NiveauCompetence[]> {
+    return this.http.put<NiveauCompetence[]>(`${this.baseUrl}/ia/techniciens/${technicienId}/competences`, { niveaux });
+  }
+  recommander(description: string): Observable<Affectation> {
+    return this.http.post<Affectation>(`${this.baseUrl}/ia/affectation`, { description });
+  }
+  getEcarts(): Observable<EcartCompetence[]> { return this.http.get<EcartCompetence[]>(`${this.baseUrl}/ia/ecarts`); }
 }

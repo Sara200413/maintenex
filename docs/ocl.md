@@ -347,6 +347,41 @@ pre jamaisConsommee:
 
 ---
 
+### Couche IA : affectation intelligente
+
+#### RG-20 : Compétences d'un technicien
+* **Description métier :** Chaque compétence d'un technicien a un niveau de 1 (notions) à 3 (expert), et un technicien n'a qu'une ligne par compétence.
+* **Spécification OCL :**
+```ocl
+context TechnicienCompetence
+inv niveauValide:  self.niveau >= 1 and self.niveau <= 3
+inv uneLigneParCompetence:
+    TechnicienCompetence.allInstances()->select(c | c.technicien = self.technicien and c.competence = self.competence)->size() = 1
+```
+* **Mise en œuvre technique :** `CHECK (niveau BETWEEN 1 AND 3)` et `UNIQUE (technicien_id, competence_id)` en base ; `IaService.definirNiveaux()` (HTTP 409 en cas de doublon).
+
+#### RG-21 : Recommandation d'un technicien
+* **Description métier :** À partir d'une description libre de la panne, le système détecte les compétences requises (mots-clés), cherche les pannes déjà traitées les plus proches (TF-IDF et cosinus) et calcule pour chaque technicien un score de 0 à 100 : compétences 50 %, charge 20 %, expérience 30 %. Un technicien déjà à 3 interventions en cours est classé indisponible (RG-06).
+* **Spécification OCL :**
+```ocl
+context AffectationScoring::score(t : Technicien) : Integer
+post bornes: result >= 0 and result <= 100
+post indisponible: t.interventions->select(i | i.statut = Statut::EN_COURS)->size() >= 3
+                   implies not disponible(t)
+```
+* **Mise en œuvre technique :** `AffectationScoring.classer()` (logique pure, testée sans base), `POST /api/ia/affectation`.
+
+#### RG-22 : Écarts de compétences
+* **Description métier :** Le tableau de bord compare les compétences demandées par les interventions ouvertes au nombre de techniciens qualifiés (niveau 2 ou plus). Une compétence demandée sans technicien qualifié est signalée comme à renforcer.
+* **Spécification OCL :**
+```ocl
+context Competence::qualifies() : Set(Technicien)
+derive: TechnicienCompetence.allInstances()->select(c | c.competence = self and c.niveau >= 2)->collect(c | c.technicien)->asSet()
+```
+* **Mise en œuvre technique :** `AffectationScoring.ecarts()`, `GET /api/ia/ecarts`.
+
+---
+
 ## Matrice des droits par rôle
 
 | Fonction | ADMIN | RESPONSABLE | TECHNICIEN |
@@ -362,3 +397,4 @@ pre jamaisConsommee:
 | Magasin de pièces (gérer) | ✔ | ✔ | ✘ |
 | Consommer des pièces | ✔ | ✔ | sur ses interventions |
 | Atelier (mes interventions) | ✘ | ✘ | ✔ |
+| Affectation intelligente et compétences | ✔ | ✔ | ✘ |

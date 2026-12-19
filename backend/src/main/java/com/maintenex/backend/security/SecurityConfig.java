@@ -51,6 +51,8 @@ public class SecurityConfig {
                         // RG-14 : le technicien ne voit ni la liste du personnel ni les indicateurs de gestion
                         // plans préventifs : gestion uniquement ; pièces d'une intervention : contrôle fin dans le contrôleur
                         .requestMatchers("/api/plans/**").hasAnyRole(gestion)
+                        // couche IA : affectation intelligente et compétences, gestion uniquement
+                        .requestMatchers("/api/ia/**").hasAnyRole(gestion)
                         .requestMatchers("/api/interventions/*/pieces", "/api/interventions/*/pieces/*")
                             .hasAnyRole("ADMIN", "RESPONSABLE", "TECHNICIEN")
                         .requestMatchers(HttpMethod.GET, "/api/pieces/**").authenticated()

@@ -111,3 +111,13 @@ export interface PlanPayload {
   prochaineDate: string;
   actif: boolean;
 }
+
+// Couche IA : affectation intelligente et compétences
+export interface Competence { id: number; nom: string; motsCles: string; }
+export interface NiveauCompetence { competenceId: number; nom: string; niveau: number; }
+export interface Recommandation {
+  technicienId: number; nom: string; score: number; disponible: boolean;
+  maitrisees: string[]; manquantes: string[]; experiencePct: number; enCours: number; explication: string;
+}
+export interface Affectation { competencesRequises: string[]; recommandations: Recommandation[]; }
+export interface EcartCompetence { competence: string; demandes: number; qualifies: number; }
